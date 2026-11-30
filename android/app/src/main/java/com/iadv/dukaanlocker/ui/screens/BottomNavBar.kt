@@ -59,6 +59,18 @@ fun BottomNavBar(
     val colors = LocalAppColors.current
     val language = LocalAppLanguage.current
 
+    // Premium blue (BrandDark) for the bottom nav container in light mode only.
+    // In dark mode the existing card background is used.
+    val navContainerColor = if (isDarkTheme) colors.cardBg else BrandDark
+
+    // Contrast colors for the premium blue container: white for selected,
+    // semi-transparent white for unselected so the nav bar stays readable.
+    val selectedIconColor = if (isDarkTheme) colors.primary else Color.White
+    val unselectedIconColor = if (isDarkTheme) colors.textSecondary.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.70f)
+    val selectedTextColor = if (isDarkTheme) colors.primary else Color.White
+    val unselectedTextColor = if (isDarkTheme) colors.textSecondary.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.70f)
+    val pillColor = if (isDarkTheme) colors.primary.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.20f)
+
     val items = buildList {
         add(BottomNavItem.Home)
         add(BottomNavItem.Business)
@@ -80,16 +92,16 @@ fun BottomNavBar(
                 .shadow(
                     elevation = 10.dp,
                     shape = RoundedCornerShape(22.dp),
-                    ambientColor = if (isDarkTheme) Color.Black.copy(alpha = 0.35f) else Color.Black.copy(alpha = 0.08f),
-                    spotColor = if (isDarkTheme) Color.Black.copy(alpha = 0.35f) else Color.Black.copy(alpha = 0.08f)
+                    ambientColor = if (isDarkTheme) Color.Black.copy(alpha = 0.35f) else Color.Black.copy(alpha = 0.25f),
+                    spotColor = if (isDarkTheme) Color.Black.copy(alpha = 0.35f) else Color.Black.copy(alpha = 0.25f)
                 ),
             colors = CardDefaults.cardColors(
-                containerColor = if (isDarkTheme) colors.cardBg else colors.background
+                containerColor = navContainerColor
             ),
             shape = RoundedCornerShape(22.dp),
             border = BorderStroke(
                 1.dp,
-                if (isDarkTheme) colors.border else colors.border.copy(alpha = 0.5f)
+                if (isDarkTheme) colors.border else BrandDark.copy(alpha = 0.3f)
             )
         ) {
             Row(
@@ -103,15 +115,15 @@ fun BottomNavBar(
                     val isSelected = currentTab == item.tab
 
                     val iconColor by animateColorAsState(
-                        targetValue = if (isSelected) colors.primary else colors.textSecondary.copy(alpha = 0.55f),
+                        targetValue = if (isSelected) selectedIconColor else unselectedIconColor,
                         label = "iconColor"
                     )
                     val textColor by animateColorAsState(
-                        targetValue = if (isSelected) colors.primary else colors.textSecondary.copy(alpha = 0.55f),
+                        targetValue = if (isSelected) selectedTextColor else unselectedTextColor,
                         label = "textColor"
                     )
                     val pillColor by animateColorAsState(
-                        targetValue = if (isSelected) colors.primary.copy(alpha = 0.10f) else Color.Transparent,
+                        targetValue = if (isSelected) pillColor else Color.Transparent,
                         animationSpec = tween(200, easing = FastOutSlowInEasing),
                         label = "navPill"
                     )
