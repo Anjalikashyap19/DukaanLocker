@@ -2,10 +2,11 @@ package com.iadv.dukaanlocker.ui.screens
 
 import android.content.res.Configuration
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -48,14 +49,14 @@ private data class FeatureBanner(
 private val featureBanners = listOf(
     FeatureBanner(
         icon = Icons.Default.Shield,
-        title = "Bank-Grade Security",
-        desc = "Your business documents stay encrypted, private & safe in one vault.",
+        title = "Your Business Document. One store",
+        desc = "Organize and track your important business documents with Dukaanlocker.",
         gradient = listOf(Color(0xFF0F766E), Color(0xFF2563EB))
     ),
     FeatureBanner(
         icon = Icons.Default.Notifications,
-        title = "Renewal Reminders",
-        desc = "Never miss an expiry - get timely alerts for every important document.",
+        title = "Never miss a renewal",
+        desc = "Get timely alerts before your licenses and certificates expire.",
         gradient = listOf(Color(0xFF2563EB), Color(0xFF7C3AED))
     )
 )
@@ -67,13 +68,20 @@ private val docTypes = listOf(
     DocType("GST Certificate", Icons.Default.Receipt, Color(0xFF2563EB)),
     DocType("PAN Card", Icons.Default.CreditCard, Color(0xFFF59E0B)),
     DocType("Aadhaar Card", Icons.Default.Person, Color(0xFF0F766E)),
-    DocType("FSSAI License", Icons.Default.Restaurant, Color(0xFFE91E63)),
+    DocType("FSSAI License", Icons.Default.LocalDining, Color(0xFFE91E63)),
     DocType("Trade License", Icons.Default.Assignment, Color(0xFF7C3AED)),
     DocType("Shop & Est.", Icons.Default.Store, Color(0xFF009688)),
     DocType("Fire NOC", Icons.Default.LocalFireDepartment, Color(0xFFFF5722)),
     DocType("Udyam Reg.", Icons.Default.Business, Color(0xFF3F51B5)),
     DocType("Drug License", Icons.Default.Medication, Color(0xFF2196F3)),
     DocType("Factory License", Icons.Default.Factory, Color(0xFF795548))
+)
+
+// ── Pastel fill colors for document icons ──
+private val docPastelColors = listOf(
+    Color(0xFFE3F2FD), Color(0xFFF3E5F5), Color(0xFFE8F5E9), Color(0xFFE8F5E9),
+    Color(0xFFF3E5F5), Color(0xFFE3F2FD), Color(0xFFFCE4EC), Color(0xFFE3F2FD),
+    Color(0xFFE3F2FD), Color(0xFFF3E5F5)
 )
 
 // ── Auto-sliding flat feature banner carousel (DigiLocker style) ──
@@ -258,14 +266,13 @@ fun MainScreen(
             Spacer(modifier = Modifier.height(28.dp))
 
             // ── Section header ──
-        Text(
-            text = AppStrings.get(lang, "CATEGORIES"),
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            color = colors.primary,
-            letterSpacing = 1.5.sp,
-            modifier = Modifier.fillMaxWidth()
-        )
+            Text(
+                text = AppStrings.get(lang, "Categories"),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = colors.primary,
+                modifier = Modifier.fillMaxWidth()
+            )
 
             Spacer(modifier = Modifier.height(14.dp))
 
@@ -432,7 +439,7 @@ private fun FeatureSlider(lang: String) {
                 Box(
                     modifier = Modifier
                         .padding(horizontal = 3.dp)
-                        .size(if (index == pagerState.currentPage) 8.dp else 6.dp)
+                        .size(if (index == pagerState.currentPage) 10.dp else 6.dp)
                         .clip(CircleShape)
                         .background(
                             if (index == pagerState.currentPage) colorsActive(colors)
@@ -451,11 +458,10 @@ private fun colorsActive(colors: AppColors): Color = colors.primary
 private fun DocumentsCarousel(lang: String, colors: AppColors) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
-            text = AppStrings.get(lang, "DOCUMENTS YOU CAN STORE"),
-            fontSize = 13.sp,
+            text = AppStrings.get(lang, "Documents You Can Store"),
+            fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
             color = colors.primary,
-            letterSpacing = 1.5.sp,
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -463,36 +469,36 @@ private fun DocumentsCarousel(lang: String, colors: AppColors) {
 
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
-            contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp)
         ) {
-            items(docTypes) { doc ->
+            itemsIndexed(docTypes) { idx, doc ->
                 Column(
-                    modifier = Modifier.width(78.dp),
+                    modifier = Modifier.width(82.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(64.dp)
-                            .border(1.5.dp, doc.color.copy(alpha = 0.4f), CircleShape),
+                            .size(68.dp)
+                            .clip(RoundedCornerShape(Radius.circle))
+                            .background(docPastelColors.getOrElse(idx) { Color(0xFFF1F5F9) }),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             doc.icon,
                             contentDescription = null,
-                            modifier = Modifier.size(30.dp),
+                            modifier = Modifier.size(32.dp),
                             tint = doc.color
                         )
                     }
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(7.dp))
                     Text(
                         text = AppStrings.get(lang, doc.name),
-                        fontSize = 10.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         color = colors.textPrimary,
                         textAlign = TextAlign.Center,
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        lineHeight = 12.sp
+                        lineHeight = 16.sp
                     )
                 }
             }
@@ -508,10 +514,15 @@ private fun CategoryListCard(
     colors: AppColors,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
-        color = colors.cardBg,
+        Surface(
+        modifier = modifier
+            .height(85.dp)
+            .fillMaxWidth()
+            .clickable {
+                // placeholder for click handling
+            },
+        shape = RoundedCornerShape(18.dp),
+        color = Color(0xFFF7F0F0),
         tonalElevation = 0.dp,
         shadowElevation = 1.dp
     ) {
@@ -519,30 +530,39 @@ private fun CategoryListCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
         ) {
             Box(
                 modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
                     .background(accent.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     icon,
                     contentDescription = null,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(22.dp),
                     tint = accent
                 )
             }
             Spacer(modifier = Modifier.width(10.dp))
-            Text(
-                text = name,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                color = colors.textPrimary,
-                lineHeight = 16.sp
-            )
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = name,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.textPrimary,
+                    lineHeight = 18.sp,
+                    maxLines = 3,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
     }
 }

@@ -231,7 +231,7 @@ fun LoginScreen(
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = AppStrings.get(lang, "Access your business document vault."),
                         fontSize = 14.sp,
@@ -239,7 +239,7 @@ fun LoginScreen(
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth(0.85f).padding(horizontal = 12.dp)
                     )
-                    Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                 } else {
                     // Sub-views (manager, MSME, forgot password) have no page title above
                     // them, so keep a small gap under the top bar.
@@ -390,7 +390,7 @@ fun LoginScreen(
                 }
 
                 if (view == null && !imeVisible) {
-                    Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
@@ -507,7 +507,7 @@ fun LoginForm(
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
