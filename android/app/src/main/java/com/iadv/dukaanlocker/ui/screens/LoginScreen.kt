@@ -2,6 +2,7 @@ package com.iadv.dukaanlocker.ui.screens
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -15,6 +16,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
@@ -42,7 +45,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.iadv.dukaanlocker.api.MobileHintResult
@@ -68,6 +75,7 @@ fun LoginScreen(
     onForgotPasswordReset: (email: String, mobile: String, otp: String, password: String, onResult: (success: Boolean, message: String?) -> Unit) -> Unit = { _, _, _, _, _ -> },
     onMobileHint: (email: String, onResult: (MobileHintResult) -> Unit) -> Unit = { _, onResult -> onResult(MobileHintResult(failed = true)) },
     onGoogleSignIn: () -> Unit = {},
+    isGoogleSigningIn: Boolean = false,
     onBackToMain: () -> Unit,
     isBiometricLoginEnabled: Boolean = false,
     onBiometricLogin: () -> Unit = {},
@@ -133,8 +141,18 @@ fun LoginScreen(
     }
 
     fun validateAndLogin() {
-        loginEmailError = !isValidEmail(loginEmail)
-        loginPasswordError = loginPassword.isBlank()
+        val emailInvalid = !isValidEmail(loginEmail)
+        val passwordMissing = loginPassword.isBlank()
+        loginEmailError = emailInvalid
+        loginPasswordError = passwordMissing
+        // Red field borders plus one inline warning in the "forgot password?" row.
+        // The fields' own error lines stay hidden while it shows, so validating the
+        // form cannot change its height and push LOGIN under the footer.
+        loginFormMessage = when {
+            emailInvalid -> AppStrings.get(lang, "Enter a valid email address")
+            passwordMissing -> AppStrings.get(lang, "Password is required")
+            else -> null
+        }
         if (!loginEmailError && !loginPasswordError && ownerLockoutMs <= 0L) {
             loginIsChecking = true
             onOwnerLogin(loginEmail.trim(), loginPassword) { success ->
@@ -159,38 +177,47 @@ fun LoginScreen(
             .navigationBarsPadding()
             .imePadding(),
     ) {
-        Row(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 6.dp)
-                .statusBarsPadding(),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 20.dp)
+                .statusBarsPadding()
         ) {
-            // One back arrow, identical on every auth screen. It returns to home from the
-            // sign-in root and back to the sign-in form from an embedded sub-view, so the
-            // embedded forms no longer draw a second arrow of their own.
-            // Standard 48dp touch target around a 24dp Material back arrow so the
-            // icon is centred and reads like the other screen app bars.
-            IconButton(
-                onClick = {
-                    if (selectedView == null) {
-                        onBackToMain()
-                    } else {
-                        authFocusManager.clearFocus(force = true)
-                        selectedView = null
-                        codeError = false
-                        mobileEnding = null
-                    }
-                },
-                modifier = Modifier.size(48.dp)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .size(48.dp)
+                    .background(Color(0xFFE9EDF3), shape = CircleShape)
             ) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = AppStrings.get(lang, "Back"),
-                    modifier = Modifier.size(24.dp),
-                    tint = colors.textPrimary
-                )
+                IconButton(
+                    onClick = {
+                        if (selectedView == null) {
+                            onBackToMain()
+                        } else {
+                            authFocusManager.clearFocus(force = true)
+                            selectedView = null
+                            codeError = false
+                            mobileEnding = null
+                        }
+                    },
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = AppStrings.get(lang, "Back"),
+                        modifier = Modifier.size(24.dp),
+                        tint = Color(0xFF173B70)
+                    )
+                }
             }
+            Text(
+                text = AppStrings.get(lang, "Sign In"),
+                fontSize = 28.sp,
+                fontWeight = FontWeight.Bold,
+                color = colors.textPrimary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.align(Alignment.Center)
+            )
         }
 
         AnimatedContent(
@@ -223,21 +250,13 @@ fun LoginScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 if (view == null) {
-                    Text(
-                        text = AppStrings.get(lang, "Sign In"),
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.textPrimary,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = AppStrings.get(lang, "Access your business document vault."),
-                        fontSize = 14.sp,
-                        color = colors.textSecondary,
+                        fontSize = 13.sp,
+                        color = colors.textSecondary.copy(alpha = 0.85f),
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(0.85f).padding(horizontal = 12.dp)
+                        modifier = Modifier.fillMaxWidth(0.9f).padding(horizontal = 12.dp)
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                 } else {
@@ -260,11 +279,14 @@ fun LoginScreen(
                             onEmailChange = { loginEmail = it; loginEmailError = false; loginFormMessage = null },
                             emailError = loginEmailError,
                             password = loginPassword,
-                            onPasswordChange = { loginPassword = it; loginPasswordError = false },
+                            onPasswordChange = { loginPassword = it; loginPasswordError = false; loginFormMessage = null },
                             passwordVisible = loginPasswordVisible,
                             onTogglePasswordVisible = { loginPasswordVisible = !loginPasswordVisible },
                             passwordError = loginPasswordError,
                             isChecking = loginIsChecking,
+                            // The server-side "is this email registered?" check has no
+                            // visible effect today other than blocking a second tap.
+                            isCheckingEmail = isCheckingEmail,
                             compact = imeVisible,
                             lockoutRemainingMs = ownerLockoutMs,
                             formMessage = loginFormMessage,
@@ -275,6 +297,9 @@ fun LoginScreen(
                                 // opening a reset flow that cannot be tied to an account.
                                 val typedEmail = loginEmail.trim()
                                 if (!isValidEmail(typedEmail)) {
+                                    // Red field border plus the inline warning; the field's
+                                    // own error line is suppressed while that warning shows
+                                    // so the message cannot add height.
                                     loginEmailError = true
                                     loginFormMessage = AppStrings.get(
                                         lang,
@@ -323,6 +348,7 @@ fun LoginScreen(
                                 selectedView = "msme"
                             },
                             onGoogleSignIn = onGoogleSignIn,
+                            isGoogleSigningIn = isGoogleSigningIn,
                             onManagerLoginTap = {
                                 authFocusManager.clearFocus(force = true)
                                 selectedView = "manager"
@@ -388,45 +414,59 @@ fun LoginScreen(
                         )
                     }
                 }
+            }
+        }
 
-                if (view == null && !imeVisible) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        HorizontalDivider(modifier = Modifier.weight(1f), color = colors.border.copy(alpha = 0.5f))
-                        Text(
-                            "  ${AppStrings.get(lang, "Don't have an account?")}  ",
-                            fontSize = 12.sp,
-                            color = colors.textSecondary.copy(alpha = 0.8f),
-                            letterSpacing = 1.sp
-                        )
-                        HorizontalDivider(modifier = Modifier.weight(1f), color = colors.border.copy(alpha = 0.5f))
-                    }
-
-                    TextButton(
-                        onClick = onRegister,
-                        modifier = Modifier.padding(top = 4.dp),
-                        colors = ButtonDefaults.textButtonColors(contentColor = colors.primary)
-                    ) {
-                        Text(
-                            AppStrings.get(lang, "Sign Up"),
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = colors.primary
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(6.dp))
+        // Sign-in footer: a soft tint of the theme blue until both fields
+        // validate, then the solid theme blue with white text. It sits outside
+        // the padded form column so the band spans the full width, and its
+        // height stays the same in both states (only the colours animate).
+        if (selectedView == null && !imeVisible) {
+            val footerActive = isValidEmail(loginEmail.trim()) && loginPassword.isNotBlank()
+            // Theme blue from the palette (BrandDark in light, BrandAction in dark).
+            val footerBlue = colors.primary
+            val footerBackground by animateColorAsState(
+                targetValue = if (footerActive) footerBlue else footerBlue.copy(alpha = 0.10f),
+                animationSpec = tween(durationMillis = 250),
+                label = "footerBackground"
+            )
+            val footerContent by animateColorAsState(
+                targetValue = if (footerActive) colors.textOnPrimary else footerBlue,
+                animationSpec = tween(durationMillis = 250),
+                label = "footerContent"
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(footerBackground)
+                    .padding(horizontal = 24.dp, vertical = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = AppStrings.get(lang, "Don't have an account?"),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = footerContent,
+                    textAlign = TextAlign.Center
+                )
+                TextButton(
+                    onClick = onRegister,
+                    colors = ButtonDefaults.textButtonColors(contentColor = footerContent)
+                ) {
                     Text(
-                        text = AppStrings.get(lang, "Secure Business Locker for Your Business"),
-                        fontSize = 10.sp,
-                        color = colors.textSecondary.copy(alpha = 0.6f),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)
+                        text = AppStrings.get(lang, "Sign Up"),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = footerContent
                     )
                 }
+                Text(
+                    text = AppStrings.get(lang, "Secure Business Locker for Your Business"),
+                    fontSize = 11.sp,
+                    color = footerContent.copy(alpha = 0.85f),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
     }
@@ -441,11 +481,13 @@ fun LoginScreen(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
-            // White backdrop behind the dialog at 90% opacity
+            // Backdrop behind the dialog at 90% opacity, in the same faded theme
+            // blue as the sign-in footer's pre-login band instead of plain white.
+            val backdropColor = lerp(colors.background, colors.primary, 0.10f).copy(alpha = 0.9f)
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.White.copy(alpha = 0.9f))
+                    .background(backdropColor)
                     .clickable { showMobileLoginDialog = false }
             )
 
@@ -491,6 +533,7 @@ fun LoginForm(
     passwordVisible: Boolean, onTogglePasswordVisible: () -> Unit,
     passwordError: Boolean,
     isChecking: Boolean,
+    isCheckingEmail: Boolean = false,
     compact: Boolean = false,
     lockoutRemainingMs: Long = 0L,
     formMessage: String? = null,
@@ -500,14 +543,22 @@ fun LoginForm(
     onMsmeLoginVerify: (msmeNumber: String, otp: String, onResult: (Boolean, String?) -> Unit) -> Unit = { _, _, _ -> },
     onMsmeLoginTap: () -> Unit,
     onGoogleSignIn: () -> Unit = {},
+    isGoogleSigningIn: Boolean = false,
     onManagerLoginTap: () -> Unit,
-    onMobileLoginTap: () -> Unit = {}
+    onMobileLoginTap: () -> Unit = {},
+    modifier: Modifier = Modifier
 ) {
     val focusManager = LocalFocusManager.current
 
+    // With the keyboard closed the form owns the whole area between the header and
+    // the footer, so the leftover height is shared out evenly instead of pooling as
+    // one empty gap above the footer. While typing, the form scrolls and keeps the
+    // old tight stacking.
     Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+        modifier = modifier
+            .fillMaxWidth()
+            .then(if (compact) Modifier else Modifier.fillMaxHeight()),
+        verticalArrangement = if (compact) Arrangement.spacedBy(2.dp) else evenlySpacedBy(2.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -523,7 +574,7 @@ fun LoginForm(
             ) {
                 Text(
                     AppStrings.get(lang, "Have a mobile number?"),
-                    fontSize = 11.sp,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.Medium,
                     color = colors.primary
                 )
@@ -537,7 +588,13 @@ fun LoginForm(
             onValueChange = onEmailChange,
             leadingIcon = Icons.Default.Email,
             isError = emailError,
-            errorText = if (emailError) AppStrings.get(lang, "Enter a valid email address") else null,
+            // While the inline warning below the password is showing, the field only
+            // turns red: its own error line would add height and shift the form.
+            errorText = if (emailError && formMessage.isNullOrBlank()) {
+                AppStrings.get(lang, "Enter a valid email address")
+            } else {
+                null
+            },
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Email,
                 capitalization = KeyboardCapitalization.None,
@@ -565,7 +622,11 @@ fun LoginForm(
             },
             visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
             isError = passwordError,
-            errorText = if (passwordError) AppStrings.get(lang, "Password is required") else null,
+            errorText = if (passwordError && formMessage.isNullOrBlank()) {
+                AppStrings.get(lang, "Password is required")
+            } else {
+                null
+            },
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Password,
                 imeAction = ImeAction.Done
@@ -581,31 +642,50 @@ fun LoginForm(
             colors = colors
         )
 
+        // The warning shares the "forgot password?" row: that row's height is already
+        // set by the button, so showing a message cannot push LOGIN down and under the
+        // footer, and the message still sits right next to the link it belongs to.
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            TextButton(
-                onClick = onForgotPassword,
-                colors = ButtonDefaults.textButtonColors(contentColor = colors.primary)
-            ) {
-                Text(
-                    AppStrings.get(lang, "forgot password?"),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = colors.primary
-                )
-            }
-        }
-
-        if (!formMessage.isNullOrBlank()) {
             Text(
-                text = formMessage,
-                fontSize = 12.sp,
+                text = formMessage.orEmpty(),
+                fontSize = 10.sp,
                 fontWeight = FontWeight.Medium,
                 color = colors.error,
-                modifier = Modifier.fillMaxWidth()
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 4.dp)
             )
+            // The same button keeps its 48.dp height while the registered-account
+            // check runs, so switching to the spinner cannot move LOGIN.
+            TextButton(
+                onClick = onForgotPassword,
+                enabled = !isCheckingEmail,
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = colors.primary,
+                    disabledContentColor = colors.primary.copy(alpha = 0.6f)
+                )
+            ) {
+                if (isCheckingEmail) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        color = colors.primary,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                }
+                Text(
+                    AppStrings.get(lang, if (isCheckingEmail) "Checking..." else "forgot password?"),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.primary.copy(alpha = if (isCheckingEmail) 0.6f else 1f)
+                )
+            }
         }
 
         LoginLockoutBanner(colors = colors, remainingMs = lockoutRemainingMs)
@@ -648,7 +728,8 @@ fun LoginForm(
                 lang = lang,
                 onMsmeLoginTap = onMsmeLoginTap,
                 onManagerLoginTap = onManagerLoginTap,
-                onGoogleSignIn = onGoogleSignIn
+                onGoogleSignIn = onGoogleSignIn,
+                isGoogleSigningIn = isGoogleSigningIn
             )
         }
     }
@@ -661,10 +742,13 @@ private fun SecondaryLoginOptions(
     lang: String,
     onMsmeLoginTap: () -> Unit,
     onManagerLoginTap: () -> Unit,
-    onGoogleSignIn: () -> Unit
+    onGoogleSignIn: () -> Unit,
+    isGoogleSigningIn: Boolean = false
 ) {
+    // The gap between LOGIN and this group comes from the form's even distribution,
+    // so no extra top padding is added here.
     Column(
-        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+        modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         SecondaryAuthButton(
@@ -681,7 +765,7 @@ private fun SecondaryLoginOptions(
         }
 
         SecondaryAuthButton(
-            label = AppStrings.get(lang, "Manager Login"),
+            label = AppStrings.get(lang, "Multi-Shop Login"),
             colors = colors,
             onClick = onManagerLoginTap
         ) {
@@ -694,8 +778,12 @@ private fun SecondaryLoginOptions(
         }
 
         SecondaryAuthButton(
-            label = AppStrings.get(lang, "Google Sign-In"),
+            label = AppStrings.get(
+                lang,
+                if (isGoogleSigningIn) "Signing in..." else "Google Sign-In"
+            ),
             colors = colors,
+            loading = isGoogleSigningIn,
             onClick = onGoogleSignIn
         ) {
             Icon(
@@ -708,31 +796,62 @@ private fun SecondaryLoginOptions(
     }
 }
 
+/**
+ * Keeps at least [minGap] between children but hands any leftover height back to
+ * the gaps, split evenly around and between every child. On a screen too short
+ * for the content it degrades to plain [minGap] spacing.
+ */
+private fun evenlySpacedBy(minGap: Dp): Arrangement.Vertical = object : Arrangement.Vertical {
+    override fun Density.arrange(totalSize: Int, sizes: IntArray, outPositions: IntArray) {
+        if (sizes.isEmpty()) return
+        val slots = sizes.size + 1
+        val free = totalSize - sizes.sum()
+        val gap = maxOf(free / slots, minGap.roundToPx())
+        var position = gap
+        sizes.forEachIndexed { index, height ->
+            outPositions[index] = position
+            position += height + gap
+        }
+    }
+}
+
 /** One pill-shaped secondary action shared by MSME, manager and Google sign-in. */
 @Composable
 private fun SecondaryAuthButton(
     label: String,
     colors: AppColors,
     onClick: () -> Unit,
+    loading: Boolean = false,
     icon: @Composable () -> Unit
 ) {
     OutlinedButton(
         onClick = onClick,
+        enabled = !loading,
         modifier = Modifier
             .fillMaxWidth()
-            .height(50.dp),
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, colors.border),
+            .height(62.dp),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, Color(0xFFDCE2EA)),
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = colors.cardBg,
-            contentColor = colors.textPrimary
+            containerColor = Color(0xFFFFFFFF),
+            contentColor = colors.textPrimary,
+            disabledContainerColor = Color(0xFFFFFFFF),
+            disabledContentColor = colors.textPrimary.copy(alpha = 0.7f)
         )
     ) {
-        icon()
+        if (loading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(18.dp),
+                color = colors.primary,
+                strokeWidth = 2.dp
+            )
+        } else {
+            icon()
+        }
         Spacer(modifier = Modifier.width(10.dp))
         Text(
             label,
-            fontSize = 14.sp,
+            fontSize = 15.sp,
             fontWeight = FontWeight.Medium,
             color = colors.textPrimary
         )
@@ -808,3 +927,4 @@ private fun LoginUiTextField(
         shape = RoundedCornerShape(12.dp)
     )
 }
+

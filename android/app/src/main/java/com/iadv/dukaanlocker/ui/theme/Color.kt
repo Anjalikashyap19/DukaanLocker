@@ -33,6 +33,8 @@ val BorderFocused = BrandAction
 
 // ── Semantic ──
 val SuccessColor = Color(0xFF168A78)   // green
+val ForestGreen = Color(0xFF2C6E49)    // deep forest green for the Upload action
+val ForestGreenDark = Color(0xFF4E9E71) // lifted forest green, readable on BgDark
 val WarningColor = Color(0xFFD69B35)   // amber
 val ErrorColor = Color(0xFFEF4444)     // red
 

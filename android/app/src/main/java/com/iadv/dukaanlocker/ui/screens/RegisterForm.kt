@@ -1,8 +1,11 @@
 package com.iadv.dukaanlocker.ui.screens
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -14,6 +17,7 @@ import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -25,8 +29,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -127,37 +134,50 @@ fun RegisterForm(
             .padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 10.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            // Same 48dp touch target + 24dp Material arrow as the Sign In header,
-            // so both auth screens share one back-arrow style.
-            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = AppStrings.get(lang, "Back"),
-                    modifier = Modifier.size(24.dp),
-                    tint = colors.textPrimary
-                )
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Column {
+            // Arrow and title share one row and one centre line, so the circular
+            // back button lines up with the heading itself; the subtitle sits on
+            // its own line under the heading.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Same light circular back button as the Sign In header, so both
+                // auth screens share one back-arrow style.
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .background(Color(0xFFE9EDF3), shape = CircleShape)
+                ) {
+                    IconButton(onClick = onBack, modifier = Modifier.size(44.dp)) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = AppStrings.get(lang, "Back"),
+                            modifier = Modifier.size(24.dp),
+                            tint = Color(0xFF173B70)
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(10.dp))
                 Text(
                     AppStrings.get(lang, if (registerWithMsme) "MSME Registration" else "Create Account"),
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
-                    color = colors.textPrimary
-                )
-                Text(
-                    AppStrings.get(lang, if (registerWithMsme) "Verify your Udyam registration" else "Set up your business document vault"),
-                    fontSize = 12.sp,
-                    color = colors.textSecondary,
-                    modifier = Modifier.padding(top = 4.dp)
+                    color = colors.textPrimary,
+                    modifier = Modifier.weight(1f)
                 )
             }
+            Text(
+                AppStrings.get(lang, if (registerWithMsme) "Verify your Udyam registration" else "Set up your business document vault"),
+                fontSize = 12.sp,
+                color = colors.textSecondary,
+                modifier = Modifier.padding(start = 58.dp)
+            )
         }
 
         Row(
@@ -194,9 +214,17 @@ fun RegisterForm(
                     focusManager.clearFocus(force = true)
                     registerWithMsme = newValue
                 },
+                // Explicit off-state colours: the Material defaults render an
+                // almost-white track and a pale thumb, which disappears on this
+                // light tinted card. The off state now gets a visible track tint,
+                // a dark thumb and a border so the toggle always reads clearly.
                 colors = SwitchDefaults.colors(
+                    checkedThumbColor = Color.White,
                     checkedTrackColor = colors.primary,
-                    checkedThumbColor = Color.White
+                    checkedBorderColor = colors.primary,
+                    uncheckedThumbColor = colors.textSecondary,
+                    uncheckedTrackColor = colors.primary.copy(alpha = 0.12f),
+                    uncheckedBorderColor = colors.textSecondary.copy(alpha = 0.55f)
                 )
             )
         }
@@ -247,7 +275,7 @@ fun RegisterForm(
             placeholder = "9876543210",
             value = mobile,
             onValueChange = { mobile = it.filter { c -> c.isDigit() }.take(10); mobileError = false },
-            leadingIcon = null,
+            leadingIcon = Icons.Default.Phone,
             prefixText = "+91",
             isError = mobileError,
             errorText = if (mobileError) AppStrings.get(lang, "Enter a valid 10-digit mobile number") else null,
@@ -321,7 +349,7 @@ fun RegisterForm(
 
             RegisterUiTextField(
                 label = AppStrings.get(lang, "Password"),
-                placeholder = AppStrings.get(lang, "8+ chars, upper, lower, digit, special"),
+                placeholder = AppStrings.get(lang, "Axyzct#109"),
                 value = password,
                 onValueChange = { password = it; passwordError = false },
                 leadingIcon = Icons.Default.Lock,
@@ -352,6 +380,29 @@ fun RegisterForm(
                 ),
                 colors = colors
             )
+
+            // Single filling indicator under the password field (not a list):
+            // one bar whose segments fill, plus one line of requirement words
+            // that turn blue as each character type is typed.
+            if (password.isNotEmpty()) {
+                PasswordMeter(
+                    colors = colors,
+                    labels = listOf(
+                        AppStrings.get(lang, "8+ characters"),
+                        AppStrings.get(lang, "Uppercase"),
+                        AppStrings.get(lang, "Lowercase"),
+                        AppStrings.get(lang, "Number"),
+                        AppStrings.get(lang, "Special character")
+                    ),
+                    met = listOf(
+                        password.length >= 8,
+                        password.any { it.isUpperCase() },
+                        password.any { it.isLowerCase() },
+                        password.any { it.isDigit() },
+                        password.any { !it.isLetterOrDigit() }
+                    )
+                )
+            }
         }
 
         Button(
@@ -493,6 +544,65 @@ private fun RegisterUiTextField(
             fontFamily = NotoSans,
         )
     )
+}
+
+// A single rounded box under the password field: one segmented line that fills
+// as each requirement is met, plus one compact line naming the requirements in
+// the same order, tinted blue once that part is satisfied.
+@Composable
+private fun PasswordMeter(
+    colors: AppColors,
+    labels: List<String>,
+    met: List<Boolean>
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(colors.primary.copy(alpha = 0.06f))
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            met.forEach { isMet ->
+                val fill by animateColorAsState(
+                    targetValue = if (isMet) colors.primary else colors.primary.copy(alpha = 0.15f),
+                    animationSpec = tween(durationMillis = 180),
+                    label = "passwordMeterSegment"
+                )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(5.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(fill)
+                )
+            }
+        }
+        Text(
+            text = buildAnnotatedString {
+                labels.forEachIndexed { index, label ->
+                    if (index > 0) {
+                        withStyle(SpanStyle(color = colors.textSecondary.copy(alpha = 0.45f))) {
+                            append("  ·  ")
+                        }
+                    }
+                    withStyle(
+                        SpanStyle(
+                            color = if (met.getOrElse(index) { false }) colors.primary else colors.textSecondary,
+                            fontWeight = if (met.getOrElse(index) { false }) FontWeight.SemiBold else FontWeight.Normal
+                        )
+                    ) {
+                        append(label)
+                    }
+                }
+            },
+            fontSize = 10.sp
+        )
+    }
 }
 
 @Composable

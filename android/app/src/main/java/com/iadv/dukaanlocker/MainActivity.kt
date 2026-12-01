@@ -13,7 +13,9 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInStatusCodes
 import com.google.android.gms.common.api.ApiException
+import com.google.android.gms.common.api.CommonStatusCodes
 import com.iadv.dukaanlocker.api.BiometricAuthManager
 import com.iadv.dukaanlocker.api.BiometricCredentialManager
 import com.iadv.dukaanlocker.api.GoogleSignInHelper
@@ -108,6 +110,7 @@ class MainActivity : FragmentActivity() {
     // Callbacks for Google Sign-Up result
     private var onGoogleSignUpSuccess: ((token: String, userId: Long, userName: String, email: String, mobileNumber: String, role: String, dlId: String?) -> Unit)? = null
     private var onGoogleSignUpError: ((Exception) -> Unit)? = null
+    private var onGoogleSignUpCancelled: (() -> Unit)? = null
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -118,6 +121,12 @@ class MainActivity : FragmentActivity() {
     private val googleSignInLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
+        // Backing out of the account picker is a cancel, not an error: the UI only
+        // needs its loading state cleared.
+        if (result.resultCode != RESULT_OK || result.data == null) {
+            onGoogleSignUpCancelled?.invoke()
+            return@registerForActivityResult
+        }
         val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
         try {
             val account = task.getResult(ApiException::class.java)
@@ -137,7 +146,13 @@ class MainActivity : FragmentActivity() {
                 onGoogleSignUpError?.invoke(Exception("No ID token received from Google"))
             }
         } catch (e: ApiException) {
-            onGoogleSignUpError?.invoke(e)
+            if (e.statusCode == GoogleSignInStatusCodes.SIGN_IN_CANCELLED ||
+                e.statusCode == CommonStatusCodes.CANCELED
+            ) {
+                onGoogleSignUpCancelled?.invoke()
+            } else {
+                onGoogleSignUpError?.invoke(e)
+            }
         }
     }
 
@@ -251,11 +266,12 @@ class MainActivity : FragmentActivity() {
                     val signInIntent = googleSignInHelper.getSignInIntent()
                     googleSignInLauncher.launch(signInIntent)
                 },
-                registerGoogleAuthHandlers = { onSuccess, onError ->
+                registerGoogleAuthHandlers = { onSuccess, onError, onCancel ->
                     // Deliver the composable's handlers so the backend/auth callbacks
                     // can update Compose state and navigate after a successful login
                     onGoogleSignUpSuccess = onSuccess
                     onGoogleSignUpError = onError
+                    onGoogleSignUpCancelled = onCancel
                 },
                 // App Unlock: Uses device credential (biometric OR PIN/pattern)
                 onAppUnlock = { onSuccess, onError ->

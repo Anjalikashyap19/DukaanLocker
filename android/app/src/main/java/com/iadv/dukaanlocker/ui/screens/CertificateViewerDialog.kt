@@ -184,7 +184,7 @@ fun CertificateViewerDialog(
                     
                     // Locker Status (common for all)
                     CertificateField(AppStrings.get(lang, "Locker Status"), if (doc.status == "FETCHED") AppStrings.get(lang, "VERIFIED GOVERNMENT DATA") else AppStrings.get(lang, "SECURE USER UPLOADS"),
-                        textColor = if (doc.status == "FETCHED") colors.success else colors.secondary)
+                        textColor = colors.success)
                 }
 
                 Spacer(modifier = Modifier.height(24.dp))

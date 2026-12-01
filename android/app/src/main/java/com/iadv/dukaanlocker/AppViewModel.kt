@@ -66,6 +66,10 @@ data class AppUiState(
     val isAppUnlocked: Boolean = false,
     val appLockEnabled: Boolean = true,
     val isBiometricLoginEnabled: Boolean = false,
+    // True from the moment the Google account picker is opened until the backend
+    // answers (or the picker is dismissed), so the sign-in button can show a
+    // spinner instead of looking frozen while the tokens/API call run.
+    val isGoogleSigningIn: Boolean = false,
     val viewDocumentId: Long? = null,
     val viewDocumentName: String = "",
     val showAppUnlockFailedDialog: Boolean = false,

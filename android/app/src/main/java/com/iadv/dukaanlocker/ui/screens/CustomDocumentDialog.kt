@@ -16,7 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -134,12 +133,15 @@ fun CustomDocumentDialog(
                     enabled = documentName.isNotBlank() && selectedFileName != null,
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(10.dp),
+                    // Same treatment as the Upload button on the document card:
+                    // tinted forest-green fill, matching border, green content.
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.primary,
-                        contentColor = Color.White,
-                        disabledContainerColor = colors.primary.copy(alpha = 0.35f),
-                        disabledContentColor = Color.White.copy(alpha = 0.7f)
-                    )
+                        containerColor = colors.uploadGreen.copy(alpha = 0.1f),
+                        contentColor = colors.uploadGreen,
+                        disabledContainerColor = colors.uploadGreen.copy(alpha = 0.06f),
+                        disabledContentColor = colors.uploadGreen.copy(alpha = 0.45f)
+                    ),
+                    border = BorderStroke(1.dp, colors.uploadGreen.copy(alpha = 0.5f))
                 ) {
                     Text(AppStrings.get(lang, "Upload"), fontWeight = FontWeight.Bold)
                 }

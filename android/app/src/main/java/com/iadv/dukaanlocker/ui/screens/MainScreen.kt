@@ -307,51 +307,49 @@ fun MainScreen(
         }
 
         // ── Bottom CTA ──
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shadowElevation = 8.dp,
-            color = colors.background
+        // Same flat, soft theme-blue band as the sign-in footer before it
+        // becomes active: painted straight onto the screen with no Surface
+        // elevation, so there is no shadow seam greying the top edge.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(colors.primary.copy(alpha = 0.10f))
+                .padding(horizontal = 20.dp, vertical = if (isLandscape) 8.dp else 16.dp)
+                .navigationBarsPadding(),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Column(
+            Button(
+                onClick = onGetStarted,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = if (isLandscape) 8.dp else 16.dp)
-                    .navigationBarsPadding(),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .height(if (isLandscape) 46.dp else 54.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.primary,
+                    contentColor = colors.background
+                ),
+                elevation = ButtonDefaults.buttonElevation(
+                    defaultElevation = 4.dp,
+                    pressedElevation = 8.dp
+                )
             ) {
-                Button(
-                    onClick = onGetStarted,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(if (isLandscape) 46.dp else 54.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.primary,
-                        contentColor = colors.background
-                    ),
-                    elevation = ButtonDefaults.buttonElevation(
-                        defaultElevation = 4.dp,
-                        pressedElevation = 8.dp
-                    )
-                ) {
-                    Text(
-                        AppStrings.get(lang, "GET STARTED"),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
-                        letterSpacing = 1.5.sp
-                    )
-                }
+                Text(
+                    AppStrings.get(lang, "Get Started"),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    letterSpacing = 1.5.sp
+                )
+            }
 
-                Spacer(modifier = Modifier.height(if (isLandscape) 6.dp else 10.dp))
+            Spacer(modifier = Modifier.height(if (isLandscape) 6.dp else 10.dp))
 
-                TextButton(onClick = onGetStarted) {
-                    Text(
-                        AppStrings.get(lang, "Already have an account? Sign In"),
-                        fontSize = 12.sp,
-                        color = colors.primary,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
+            TextButton(onClick = onGetStarted) {
+                Text(
+                    AppStrings.get(lang, "Already have an account? Sign In"),
+                    fontSize = 12.sp,
+                    color = colors.primary,
+                    fontWeight = FontWeight.Medium
+                )
             }
         }
     }

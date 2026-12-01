@@ -49,7 +49,7 @@ import com.iadv.dukaanlocker.ui.components.ToastOverlay
 fun DukaanLockerApp(
     onLanguageChanged: (String) -> Unit = {},
     onGoogleSignIn: () -> Unit = {},
-    registerGoogleAuthHandlers: ((onSuccess: (token: String, userId: Long, userName: String, email: String, mobileNumber: String, role: String, dlId: String?) -> Unit, onError: (Exception) -> Unit) -> Unit)? = null,
+    registerGoogleAuthHandlers: ((onSuccess: (token: String, userId: Long, userName: String, email: String, mobileNumber: String, role: String, dlId: String?) -> Unit, onError: (Exception) -> Unit, onCancel: () -> Unit) -> Unit)? = null,
     onAppUnlock: ((onSuccess: () -> Unit, onError: (String) -> Unit) -> Unit)? = null,
     onBiometricLogin: ((onSuccess: (androidx.biometric.BiometricPrompt.CryptoObject) -> Unit, onError: (String) -> Unit) -> Unit)? = null,
     onEnableBiometricLogin: ((cipher: javax.crypto.Cipher, token: String, userId: Long, userName: String, email: String, role: String) -> Boolean)? = null,
@@ -123,13 +123,19 @@ fun DukaanLockerApp(
     LaunchedEffect(Unit) {
         registerGoogleAuthHandlers?.invoke(
             { token, userId, userName, email, mobileNumber, role, dlId ->
+                vm.updateState { it.copy(isGoogleSigningIn = false) }
                 val auth = AuthResponse(token = token, tokenType = "Bearer", userId = userId, userName = userName, mobileNumber = mobileNumber, emailId = email, role = role, dlId = dlId)
                 vm.saveAuth(auth, sendWelcomePush = true)
                 vm.navigateToHome()
                 vm.showToast("Welcome, $userName!", ToastType.SUCCESS)
             },
             { exception ->
+                vm.updateState { it.copy(isGoogleSigningIn = false) }
                 vm.showToast("Google Sign-In failed: ${exception.message}", ToastType.ERROR)
+            },
+            {
+                // Account picker dismissed: clear the spinner, no error toast.
+                vm.updateState { it.copy(isGoogleSigningIn = false) }
             }
         )
     }
@@ -348,7 +354,16 @@ BackHandler(
                                         onBackToMain = { vm.backToOnboarding() },
                                         isBiometricLoginEnabled = state.isBiometricLoginEnabled && BiometricCredentialManager.hasStoredCredentials(context),
                                         onBiometricLogin = { if (!state.biometricLoginFailed) vm.updateState { it.copy(showBiometricLoginPrompt = true) } },
-                                        onGoogleSignIn = onGoogleSignIn,
+                                        isGoogleSigningIn = state.isGoogleSigningIn,
+                                        onGoogleSignIn = {
+                                            // Show progress from the tap, not only once the
+                                            // backend call starts: the account picker and the
+                                            // Firebase exchange also take time.
+                                            if (!state.isGoogleSigningIn) {
+                                                vm.updateState { it.copy(isGoogleSigningIn = true) }
+                                                onGoogleSignIn()
+                                            }
+                                        },
                                         onOwnerLogin = { email, password, onDone -> vm.login(email, password, onDone) },
                                         onRegister = { vm.navigateTo(Screen.Register) },
                                         onInitMsmeCaptcha = { onResult -> vm.initUdyamCaptcha(onResult) },
@@ -969,26 +984,34 @@ BackHandler(
                                 dismissButton = null
                             )
                         }
-                    }
 
-                    // ── Toast Overlay (bottom notifications) ──
-                    // While the fetch dialog (its own window) is open the toast is rendered
-                    // inside that dialog instead, so suppress it here to avoid a dimmed duplicate.
-                    // The app is edge-to-edge, so the IME paints over the bottom of this
-                    // Column; lift the stack by exactly the keyboard height (a layer
-                    // translation, so surrounding layout is untouched) instead of leaving
-                    // messages such as "Login failed" hidden behind the keyboard.
-                    if (state.isAppUnlocked) {
-                        val imeBottomPx = WindowInsets.ime.getBottom(LocalDensity.current)
-                        ToastOverlay(
-                            toasts = if (vm.fetchTargetDoc != null) emptyList() else state.toastQueue,
-                            onDismiss = { vm.dismissToast(it) },
-                            modifier = if (imeBottomPx > 0) {
-                                Modifier.graphicsLayer { translationY = -imeBottomPx.toFloat() }
-                            } else {
-                                Modifier
-                            }
-                        )
+                        // ── Toast Overlay (bottom notifications) ──
+                        // Lives inside the screen box, at its bottom: a message is drawn
+                        // over whatever is there (e.g. the sign-in footer) and is not
+                        // measured by the column around it, so showing or hiding a toast
+                        // never resizes the screen or shifts its layout.
+                        // While the fetch dialog (its own window) is open the toast is
+                        // rendered inside that dialog instead to avoid a dimmed duplicate.
+                        // The app is edge-to-edge, so the IME paints over the bottom of
+                        // this box; lift the stack by exactly the keyboard height (a layer
+                        // translation, so nothing else moves) instead of leaving messages
+                        // such as "Login failed" hidden behind the keyboard.
+                        if (state.isAppUnlocked) {
+                            val imeBottomPx = WindowInsets.ime.getBottom(LocalDensity.current)
+                            ToastOverlay(
+                                toasts = if (vm.fetchTargetDoc != null) emptyList() else state.toastQueue,
+                                onDismiss = { vm.dismissToast(it) },
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .then(
+                                        if (imeBottomPx > 0) {
+                                            Modifier.graphicsLayer { translationY = -imeBottomPx.toFloat() }
+                                        } else {
+                                            Modifier
+                                        }
+                                    )
+                            )
+                        }
                     }
 
                     // ── Bottom Navigation Bar ──

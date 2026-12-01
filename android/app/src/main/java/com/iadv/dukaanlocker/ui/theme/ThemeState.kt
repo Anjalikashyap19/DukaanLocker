@@ -17,6 +17,9 @@ data class AppColors(
     val border: Color,
     val secondary: Color,
     val success: Color,
+    // Deeper green reserved for the Upload action, so it stays distinct from
+    // the teal `success` used to mark documents that are already uploaded.
+    val uploadGreen: Color,
     val warning: Color,
     val textPrimary: Color,
     val textOnPrimary: Color,
@@ -35,6 +38,7 @@ val DarkAppColors = AppColors(
     border = BorderDark,
     secondary = BrandAction,
     success = SuccessColor,
+    uploadGreen = ForestGreenDark,
     warning = WarningColor,
     textPrimary = TextPrimaryDark,
     textOnPrimary = TextOnBrand,
@@ -50,6 +54,7 @@ val LightAppColors = AppColors(
     border = BorderLight,
     secondary = BrandDark,
     success = SuccessColor,
+    uploadGreen = ForestGreen,
     warning = WarningColor,
     textPrimary = TextPrimaryLight,
     textOnPrimary = TextOnBrand,

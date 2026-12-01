@@ -131,7 +131,7 @@ fun DocumentCard(
             1.dp,
             when (doc.status) {
                 "FETCHED" -> colors.success.copy(alpha = 0.4f)
-                "UPLOADED" -> colors.secondary.copy(alpha = 0.4f)
+                "UPLOADED" -> colors.success.copy(alpha = 0.4f)
                 "EXPIRED" -> colors.error.copy(alpha = 0.4f)
                 "EXPIRING_SOON" -> colors.warning.copy(alpha = 0.4f)
                 else -> colors.border
@@ -160,7 +160,7 @@ fun DocumentCard(
                     isExpired -> colors.error
                     isExpiringSoon -> colors.warning
                     doc.status == "FETCHED" -> colors.success
-                    doc.status == "UPLOADED" -> colors.secondary
+                    doc.status == "UPLOADED" -> colors.success
                     else -> colors.error
                 }
                 Box(
@@ -220,14 +220,17 @@ fun DocumentCard(
                         Text(AppStrings.get(lang, "Auto-Fetch"), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
 
+                    // Upload is the "add a file yourself" path. It uses the deeper
+                    // forest green so it carries the same weight as Auto-Fetch while
+                    // staying distinct from the teal used for uploaded documents.
                     Button(
                         onClick = onUpload,
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.secondary.copy(alpha = 0.1f),
-                            contentColor = colors.secondary
+                            containerColor = colors.uploadGreen.copy(alpha = 0.1f),
+                            contentColor = colors.uploadGreen
                         ),
-                        border = BorderStroke(1.dp, colors.secondary.copy(alpha = 0.5f)),
+                        border = BorderStroke(1.dp, colors.uploadGreen.copy(alpha = 0.5f)),
                         shape = RoundedCornerShape(8.dp),
                         contentPadding = PaddingValues(vertical = 6.dp)
                     ) {
@@ -421,7 +424,7 @@ private fun DocumentActionsSheet(
                 icon = Icons.Default.CloudUpload,
                 title = AppStrings.get(lang, "Re-upload Document"),
                 description = AppStrings.get(lang, "Upload an updated document file."),
-                tint = colors.secondary,
+                tint = colors.uploadGreen,
                 colors = colors,
                 onClick = onReupload
             )
