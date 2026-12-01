@@ -11,7 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import com.iadv.dukaanlocker.ui.components.SkeletonSettingsCard
 import com.iadv.dukaanlocker.ui.components.SkeletonText
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import com.iadv.dukaanlocker.ui.components.CircularBackButton
 import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Logout
@@ -62,13 +62,7 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = AppStrings.get(lang, "Back"),
-                        tint = colors.textPrimary
-                    )
-                }
+                CircularBackButton(onClick = onBack)
                 Column(modifier = Modifier.weight(1f).padding(start = 4.dp, end = 12.dp)) {
                     Text(AppStrings.get(lang, "Settings"), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
                     Text(AppStrings.get(lang, "Account & preferences"), fontSize = 12.sp, color = colors.textSecondary)

@@ -14,7 +14,7 @@ import com.iadv.dukaanlocker.ui.components.SkeletonBusinessCard
 import com.iadv.dukaanlocker.ui.components.EmptyStateView
 import com.iadv.dukaanlocker.ui.components.ShimmerEffect
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import com.iadv.dukaanlocker.ui.components.CircularBackButton
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.CloudDownload
@@ -268,9 +268,7 @@ private fun ManagerBusinessDetailView(
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onBack) {
-                     Icon(Icons.Default.ArrowBack, contentDescription = AppStrings.get(lang, "Back"), tint = colors.textPrimary)
-                }
+                CircularBackButton(onClick = onBack)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(business.name, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
                     Text("${business.category} • ${business.scale}", fontSize = 12.sp, color = colors.textSecondary)

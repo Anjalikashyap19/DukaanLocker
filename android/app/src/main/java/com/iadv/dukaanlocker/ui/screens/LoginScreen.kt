@@ -23,7 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import com.iadv.dukaanlocker.ui.components.CircularBackButton
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
@@ -183,33 +183,19 @@ fun LoginScreen(
                 .padding(horizontal = 20.dp)
                 .statusBarsPadding()
         ) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .size(48.dp)
-                    .background(Color(0xFFE9EDF3), shape = CircleShape)
-            ) {
-                IconButton(
-                    onClick = {
-                        if (selectedView == null) {
-                            onBackToMain()
-                        } else {
-                            authFocusManager.clearFocus(force = true)
-                            selectedView = null
-                            codeError = false
-                            mobileEnding = null
-                        }
-                    },
-                    modifier = Modifier.size(44.dp)
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = AppStrings.get(lang, "Back"),
-                        modifier = Modifier.size(24.dp),
-                        tint = Color(0xFF173B70)
-                    )
-                }
-            }
+            CircularBackButton(
+                onClick = {
+                    if (selectedView == null) {
+                        onBackToMain()
+                    } else {
+                        authFocusManager.clearFocus(force = true)
+                        selectedView = null
+                        codeError = false
+                        mobileEnding = null
+                    }
+                },
+                modifier = Modifier.align(Alignment.TopStart)
+            )
             Text(
                 text = AppStrings.get(lang, "Sign In"),
                 fontSize = 28.sp,

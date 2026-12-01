@@ -14,7 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import com.iadv.dukaanlocker.ui.components.CircularBackButton
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Email
@@ -99,13 +99,7 @@ private fun SettingsTopBar(
                 .padding(start = 4.dp, end = 16.dp, top = 6.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBack) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = AppStrings.get(lang, "Back"),
-                    tint = colors.textPrimary
-                )
-            }
+            CircularBackButton(onClick = onBack)
             Column(modifier = Modifier.weight(1f).padding(start = 4.dp)) {
                 Text(
                     title,

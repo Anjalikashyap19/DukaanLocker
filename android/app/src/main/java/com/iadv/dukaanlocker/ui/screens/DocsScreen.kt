@@ -13,7 +13,7 @@ import com.iadv.dukaanlocker.ui.components.SkeletonDocumentCard
 import com.iadv.dukaanlocker.ui.components.EmptyStateView
 import com.iadv.dukaanlocker.ui.components.ShimmerEffect
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import com.iadv.dukaanlocker.ui.components.CircularBackButton
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.ExpandLess
@@ -84,13 +84,7 @@ fun DocsScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = AppStrings.get(lang, "Back"),
-                        tint = colors.textPrimary
-                    )
-                }
+                CircularBackButton(onClick = onBack)
                 Column(modifier = Modifier.weight(1f).padding(start = 4.dp, end = 12.dp)) {
                     Text(
                         AppStrings.get(lang, "Documents"),

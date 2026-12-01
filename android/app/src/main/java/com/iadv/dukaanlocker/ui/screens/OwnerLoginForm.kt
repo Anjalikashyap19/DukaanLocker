@@ -9,7 +9,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import com.iadv.dukaanlocker.ui.components.CircularBackButton
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
@@ -89,14 +89,7 @@ fun OwnerLoginForm(
                 .padding(vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                Icon(
-                    Icons.Default.ArrowBack,
-                    contentDescription = AppStrings.get(lang, "Back"),
-                    modifier = Modifier.size(20.dp),
-                    tint = colors.textSecondary
-                )
-            }
+            CircularBackButton(onClick = onBack)
             Spacer(modifier = Modifier.width(8.dp))
             Column {
                 Text(

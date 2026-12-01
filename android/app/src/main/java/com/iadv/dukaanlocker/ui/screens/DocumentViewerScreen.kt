@@ -41,7 +41,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import android.util.Log
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import com.iadv.dukaanlocker.ui.components.CircularBackButton
 import java.io.File
 import java.io.FileOutputStream
 import okio.sink
@@ -262,13 +262,7 @@ fun DocumentViewerScreen(
                         .padding(start = 4.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = AppStrings.get(lang, "Back"),
-                            tint = colors.textPrimary
-                        )
-                    }
+                    CircularBackButton(onClick = onBack)
                     Text(
                         text = documentName,
                         fontSize = TypeScale.Title,

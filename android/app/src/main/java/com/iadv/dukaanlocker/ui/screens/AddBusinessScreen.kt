@@ -10,7 +10,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import com.iadv.dukaanlocker.ui.components.CircularBackButton
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.LocationOn
@@ -237,9 +237,7 @@ fun AddBusinessScreen(
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onCancel) {
-                    Icon(Icons.Default.ArrowBack, contentDescription = AppStrings.get(lang, "Back"), tint = colors.textPrimary)
-                }
+                CircularBackButton(onClick = onCancel)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = if (initial == null) AppStrings.get(lang, "Add New Business") else AppStrings.get(lang, "Edit Business"),
@@ -255,43 +253,47 @@ fun AddBusinessScreen(
             text = "${categories.size} ${AppStrings.get(lang, "categories available")}",
             fontSize = 11.sp,
             color = colors.textSecondary.copy(alpha = 0.5f),
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp)
         )
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
+                .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Business Name — editable only while creating. Once the shop exists
             // the name is locked: everything else on the form stays editable.
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                enabled = initial == null,
-                label = { Text(AppStrings.get(lang, "Business / Shop Name"), color = colors.textSecondary) },
-                leadingIcon = { Icon(Icons.Default.Store, contentDescription = null, tint = colors.primary) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Next),
-                modifier = Modifier.fillMaxWidth(),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = colors.primary, unfocusedBorderColor = colors.border,
-                    focusedLabelColor = colors.primary, cursorColor = colors.primary,
-                    disabledBorderColor = colors.border,
-                    disabledLabelColor = colors.textSecondary,
-                    disabledTextColor = colors.textPrimary,
-                    disabledLeadingIconColor = colors.primary
-                ),
-                shape = RoundedCornerShape(12.dp)
-            )
-            if (initial != null) {
-                Text(
-                    text = AppStrings.get(lang, "Business name can't be changed"),
-                    fontSize = 11.sp,
-                    color = colors.textSecondary.copy(alpha = 0.7f),
-                    modifier = Modifier.padding(start = 4.dp)
+            // The locked note belongs to this field, so it sits 4.dp under it
+            // instead of taking a full form gap.
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    enabled = initial == null,
+                    label = { Text(AppStrings.get(lang, "Business / Shop Name"), color = colors.textSecondary) },
+                    leadingIcon = { Icon(Icons.Default.Store, contentDescription = null, tint = colors.primary) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Next),
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = colors.primary, unfocusedBorderColor = colors.border,
+                        focusedLabelColor = colors.primary, cursorColor = colors.primary,
+                        disabledBorderColor = colors.border,
+                        disabledLabelColor = colors.textSecondary,
+                        disabledTextColor = colors.textPrimary,
+                        disabledLeadingIconColor = colors.primary
+                    ),
+                    shape = RoundedCornerShape(12.dp)
                 )
+                if (initial != null) {
+                    Text(
+                        text = AppStrings.get(lang, "Business name can't be changed"),
+                        fontSize = 11.sp,
+                        color = colors.textSecondary.copy(alpha = 0.7f),
+                        modifier = Modifier.padding(start = 4.dp)
+                    )
+                }
             }
 
             // Owner Name
@@ -393,9 +395,15 @@ fun AddBusinessScreen(
                         focusedLabelColor = colors.primary, cursorColor = colors.primary
                     ),
                     shape = RoundedCornerShape(12.dp),
-                    supportingText = if (branchName.isBlank()) {
-                        { Text(AppStrings.get(lang, "Type to search your location"), color = colors.textSecondary.copy(alpha = 0.6f), fontSize = 11.sp) }
-                    } else null
+                    // Keep the supporting-text slot at a constant height so
+                    // typing a location no longer shifts the fields below it.
+                    supportingText = {
+                        Text(
+                            if (branchName.isBlank()) AppStrings.get(lang, "Type to search your location") else "",
+                            color = colors.textSecondary.copy(alpha = 0.6f),
+                            fontSize = 11.sp
+                        )
+                    }
                 )
                 ExposedDropdownMenu(
                     expanded = suggestions.isNotEmpty(),
@@ -471,8 +479,6 @@ fun AddBusinessScreen(
                 shape = RoundedCornerShape(12.dp)
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
-
             // Assign to Manager (only show if managers are available)
             if (managers.isNotEmpty() && onManagerSelected != null) {
                 ExposedDropdownMenuBox(
@@ -511,8 +517,6 @@ fun AddBusinessScreen(
                     }
                 }
             }
-
-            Spacer(modifier = Modifier.height(8.dp))
 
             // Save Button
             val formValid = name.isNotBlank() && ownerName.isNotBlank()

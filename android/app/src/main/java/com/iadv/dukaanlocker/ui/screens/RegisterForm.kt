@@ -11,7 +11,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import com.iadv.dukaanlocker.ui.components.CircularBackButton
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
@@ -149,20 +149,7 @@ fun RegisterForm(
             ) {
                 // Same light circular back button as the Sign In header, so both
                 // auth screens share one back-arrow style.
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .background(Color(0xFFE9EDF3), shape = CircleShape)
-                ) {
-                    IconButton(onClick = onBack, modifier = Modifier.size(44.dp)) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = AppStrings.get(lang, "Back"),
-                            modifier = Modifier.size(24.dp),
-                            tint = Color(0xFF173B70)
-                        )
-                    }
-                }
+                CircularBackButton(onClick = onBack)
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
                     AppStrings.get(lang, if (registerWithMsme) "MSME Registration" else "Create Account"),
