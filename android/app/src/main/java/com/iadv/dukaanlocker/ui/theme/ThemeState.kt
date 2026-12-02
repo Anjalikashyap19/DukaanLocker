@@ -24,7 +24,11 @@ data class AppColors(
     val textPrimary: Color,
     val textOnPrimary: Color,
     val error: Color,
-)
+) {
+    // Soft theme-blue band used by the sign-in footer and every in-app top
+    // header, so the two surfaces always share one tint.
+    val headerBar: Color get() = primary.copy(alpha = 0.10f)
+}
 
 // Dark mode interactive elements use the bright action blue: BrandDark (#173B70)
 // on BgDark (#0F172A) is only ~1.7:1, which makes cursors, focused borders and

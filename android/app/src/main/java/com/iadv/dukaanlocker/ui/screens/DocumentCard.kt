@@ -3,10 +3,13 @@ package com.iadv.dukaanlocker.ui.screens
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDownload
@@ -29,6 +32,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -37,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.iadv.dukaanlocker.*
+import com.iadv.dukaanlocker.R
 import com.iadv.dukaanlocker.ui.strings.AppStrings
 import com.iadv.dukaanlocker.ui.strings.LocalAppLanguage
 import com.iadv.dukaanlocker.ui.theme.*
@@ -65,6 +71,25 @@ fun applyUrlFor(type: String): String? = when (type) {
 
 // Doc types that must keep the "REQUIRED" badge (no self-apply flow)
 private val applyExcludedTypes = setOf("LABOUR_LICENSE", "LabourLicense", "AADHAAR")
+
+// Maps a document type code to its official logo drawable (if shipped).
+// Used by the Docs list and document cards so a specific doc shows its real
+// logo instead of the generic description icon.
+fun docLogoRes(type: String): Int? {
+    val t = type.uppercase()
+    return when {
+        t.contains("MSME") || t.contains("UDYAM") -> R.drawable.msme
+        t.contains("FSSAI") || t.contains("FOOD_LICENSE") -> R.drawable.fssai
+        t.contains("GST") -> R.drawable.gst
+        t.contains("DRUG") -> R.drawable.drug
+        t.contains("PAN") -> R.drawable.pan
+        t.contains("AADHAAR") || t.contains("AADHAR") -> R.drawable.aadhaar
+        t.contains("TRADE") -> R.drawable.trade_license
+        t.contains("SHOP") -> R.drawable.shop_esta
+        t.contains("FIRE") -> R.drawable.fire_noc
+        else -> null
+    }
+}
 
 // Server sends expiry as ISO LocalDateTime (e.g. "2026-01-02T00:00:00") or
 // "yyyy-MM-dd". Formats it as "02 Jan" for the expiry badge; returns the raw
@@ -144,13 +169,36 @@ fun DocumentCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Top
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(doc.name, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
+                Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.Top) {
+                    val logo = docLogoRes(doc.type)
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(colors.primary.copy(alpha = 0.08f))
+                            .border(1.dp, colors.primary.copy(alpha = 0.2f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (logo != null) {
+                            Image(
+                                painter = painterResource(id = logo),
+                                contentDescription = null,
+                                modifier = Modifier.size(32.dp),
+                                contentScale = ContentScale.Fit
+                            )
+                        } else {
+                            Icon(Icons.Default.Description, contentDescription = null, tint = colors.primary, modifier = Modifier.size(22.dp))
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(doc.name, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
                     Text(
                         docDescription(doc.type),
                         fontSize = 11.sp, color = colors.textSecondary,
                         modifier = Modifier.padding(top = 2.dp)
                     )
+                }
                 }
 
                 // Status Badge

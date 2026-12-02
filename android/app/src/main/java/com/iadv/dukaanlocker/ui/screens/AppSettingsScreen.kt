@@ -90,13 +90,13 @@ private fun SettingsTopBar(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(colors.background)
-            .topBarShadow(colors)
+            .background(colors.headerBar)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 4.dp, end = 16.dp, top = 6.dp, bottom = 10.dp),
+                .heightIn(min = 68.dp)
+                .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             CircularBackButton(onClick = onBack)

@@ -254,12 +254,12 @@ fun DocumentViewerScreen(
             // what made the back arrow and document name look misaligned.
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = colors.primary.copy(alpha = 0.15f)
+                color = colors.headerBar
             ) {
                 Row(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 4.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
+                        .fillMaxWidth().heightIn(min = 68.dp)
+                        .padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     CircularBackButton(onClick = onBack)

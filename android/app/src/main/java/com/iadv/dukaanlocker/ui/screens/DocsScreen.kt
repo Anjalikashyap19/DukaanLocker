@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -27,6 +28,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import com.iadv.dukaanlocker.*
 import com.iadv.dukaanlocker.api.ShopResponse
 import com.iadv.dukaanlocker.ui.strings.AppStrings
@@ -76,12 +79,11 @@ fun DocsScreen(
 
     Column(modifier = Modifier.fillMaxSize().background(colors.background)) {
         Surface(
-            modifier = Modifier.fillMaxWidth().topBarShadow(),
-            color = colors.background,
-            shadowElevation = 4.dp
+            modifier = Modifier.fillMaxWidth(),
+            color = colors.headerBar,
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 CircularBackButton(onClick = onBack)
@@ -132,6 +134,7 @@ fun DocsScreen(
                     DocTypeSection(
                         modifier = Modifier.animateItem(),
                         title = docs.first().name,
+                        docType = type,
                         count = docs.size,
                         docs = docs,
                         shopNameById = shopNameById,
@@ -171,6 +174,7 @@ fun DocsScreen(
 fun DocTypeSection(
     modifier: Modifier = Modifier,
     title: String,
+    docType: String = "",
     count: Int,
     docs: List<DocumentItem>,
     shopNameById: Map<String, String>,
@@ -206,12 +210,22 @@ fun DocTypeSection(
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    Icons.Default.Description,
-                    contentDescription = null,
-                    tint = if (isTargetMissing) colors.error else colors.primary,
-                    modifier = Modifier.size(22.dp)
-                )
+                val logo = docLogoRes(docType)
+                if (logo != null) {
+                    Image(
+                        painter = painterResource(id = logo),
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                } else {
+                    Icon(
+                        Icons.Default.Description,
+                        contentDescription = null,
+                        tint = if (isTargetMissing) colors.error else colors.primary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(

@@ -37,6 +37,7 @@ import com.iadv.dukaanlocker.BusinessProfile
 import com.iadv.dukaanlocker.ManagerAccess
 import com.iadv.dukaanlocker.api.ApiClient
 import com.iadv.dukaanlocker.api.LocationSuggestion
+import com.iadv.dukaanlocker.ui.model.BusinessCategories
 import com.iadv.dukaanlocker.ui.strings.AppStrings
 import com.iadv.dukaanlocker.ui.strings.LocalAppLanguage
 import com.iadv.dukaanlocker.ui.theme.*
@@ -98,41 +99,7 @@ fun AddBusinessScreen(
     val apiService = remember { ApiClient.getApiService(context) }
     val focusManager = LocalFocusManager.current
 
-    val categories = listOf(
-        "Beauty, Salon & Personal Care",
-        "Marriage, Banquet & Event Services",
-        "Corporate Offices & Commercial Establishments",
-        "Banking, Finance & Insurance",
-        "Professional & Consultancy Services",
-        "Contractors, Builders & Developers",
-        "Labour, Security & Manpower Services",
-        "Courier, Logistics & Warehousing",
-        "Education & Training",
-        "NGO, Welfare & Research Organisations",
-        "Food Retail & Grocery",
-        "Food Wholesale, Distribution & Supply",
-        "Food Manufacturing & Processing",
-        "Restaurants, Hotels & Catering",
-        "Bakery, Sweets & Confectionery",
-        "Beverages, Dairy & Packaged Water",
-        "Meat, Fish, Poultry & Livestock",
-        "Fruits, Vegetables & Agricultural Produce",
-        "Agriculture Inputs & Allied Activities",
-        "Garments, Textile & Tailoring",
-        "Jewellery, Cosmetics & Fashion Accessories",
-        "General Retail & Variety Stores",
-        "Stationery, Books, Printing & Publishing",
-        "IT, Software & Digital Services",
-        "Electronics, Electrical & Telecom",
-        "Repair, Maintenance & Technical Services",
-        "Healthcare, Clinics & Diagnostics",
-        "Pharmacy, Medicines & Medical Equipment",
-        "Hotels, Lodging & Hospitality",
-        "Automobile, Transport & Travel",
-        "Construction Materials, Hardware & Industrial Goods",
-        "Manufacturing, Workshops & Industrial Activities",
-        "Other (Not in the list)"
-    )
+    val categories = BusinessCategories.all
     val scales = SCALE_OPTIONS
     val states = listOf(
         "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh",
@@ -227,18 +194,17 @@ fun AddBusinessScreen(
     ) {
         // Header
         Surface(
-            modifier = Modifier.fillMaxWidth().topBarShadow(),
-            color = colors.background,
-            shadowElevation = 4.dp
+            modifier = Modifier.fillMaxWidth(),
+            color = colors.headerBar,
         ) {
             Row(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .fillMaxWidth().heightIn(min = 68.dp)
+                    .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 CircularBackButton(onClick = onCancel)
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(4.dp))
                 Text(
                     text = if (initial == null) AppStrings.get(lang, "Add New Business") else AppStrings.get(lang, "Edit Business"),
                     fontSize = 20.sp,
@@ -318,9 +284,12 @@ fun AddBusinessScreen(
                 onExpandedChange = { showCategoryDropdown = !showCategoryDropdown }
             ) {
                 OutlinedTextField(
-                    value = category,
+                    value = if (category.isBlank()) "" else AppStrings.get(lang, category),
                     onValueChange = {},
                     readOnly = true,
+                    // Long category names scroll in place instead of wrapping
+                    // into a second line and resizing the field.
+                    singleLine = true,
                     label = { Text(AppStrings.get(lang, "Business Category"), color = colors.textSecondary) },
                     leadingIcon = { Icon(Icons.Default.Category, contentDescription = null, tint = colors.primary) },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = showCategoryDropdown) },

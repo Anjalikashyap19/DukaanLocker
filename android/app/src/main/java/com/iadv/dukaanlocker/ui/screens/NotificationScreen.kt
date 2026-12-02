@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.sp
 import com.iadv.dukaanlocker.api.NotificationItem
 import com.iadv.dukaanlocker.ui.components.EmptyStateView
 import com.iadv.dukaanlocker.ui.theme.LocalAppColors
-import com.iadv.dukaanlocker.ui.theme.topBarShadow
 
 @Composable
 fun NotificationScreen(
@@ -59,21 +58,20 @@ fun NotificationScreen(
     Scaffold(
         topBar = {
             Surface(
-                modifier = Modifier.fillMaxWidth().topBarShadow(),
-                color = colors.background,
-                shadowElevation = 4.dp
+                modifier = Modifier.fillMaxWidth(),
+                color = colors.headerBar,
             ) {
                 Row(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .fillMaxWidth().heightIn(min = 68.dp)
+                        .padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     CircularBackButton(onClick = onBack)
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         "Notifications",
-                        fontSize = 18.sp,
+                        fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         color = colors.textPrimary,
                         maxLines = 1,

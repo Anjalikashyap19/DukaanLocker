@@ -54,12 +54,11 @@ fun SettingsScreen(
 
     Column(modifier = Modifier.fillMaxSize().background(colors.background)) {
         Surface(
-            modifier = Modifier.fillMaxWidth().topBarShadow(),
-            color = colors.background,
-            shadowElevation = 4.dp
+            modifier = Modifier.fillMaxWidth(),
+            color = colors.headerBar,
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 CircularBackButton(onClick = onBack)

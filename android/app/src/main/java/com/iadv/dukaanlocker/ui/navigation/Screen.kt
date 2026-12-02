@@ -19,6 +19,7 @@ sealed class Screen(val route: String) {
     data object Notifications : Screen("notifications")
     data object Bin : Screen("bin")
     data object AppSettings : Screen("app_settings")
+    data class CategoryDocuments(val categoryName: String) : Screen("category_documents")
     data class RenewalPayment(val doc: DocumentItem) : Screen("renewal_payment")
     data class FssaCompliance(val shopId: Long) : Screen("fssa_compliance")
     data class WaterTestingPayment(val shopId: Long, val documentId: Long?) : Screen("water_testing_payment")

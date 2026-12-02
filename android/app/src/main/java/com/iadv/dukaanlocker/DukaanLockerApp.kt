@@ -237,6 +237,11 @@ fun DukaanLockerApp(
                             BackHandler(enabled = state.viewDocumentId != null && vm.renewalPaymentDoc == null) {
                                 vm.closeDocumentViewer()
                             }
+                            // System back on the sign-in screen returns to the main
+                            // screen instead of finishing the activity.
+                            BackHandler(enabled = state.currentScreen == Screen.Login) {
+                                vm.backToOnboarding()
+                            }
 BackHandler(
     enabled = state.currentScreen != Screen.Onboarding && state.currentScreen != Screen.Login && state.viewDocumentId == null && vm.renewalPaymentDoc == null
             && !(state.navigationHistory.isEmpty() && (state.currentScreen is Screen.OwnerHome || state.currentScreen is Screen.ManagerHome) && state.selectedBottomTab == BottomTab.Home)
@@ -345,7 +350,8 @@ BackHandler(
                                 is Screen.Onboarding -> {
                                     MainScreen(
                                         onGetStarted = { vm.navigateTo(Screen.Login) },
-                                        onLanguageChanged = { code -> vm.setLanguage(code); onLanguageChanged(code) }
+                                        onLanguageChanged = { code -> vm.setLanguage(code); onLanguageChanged(code) },
+                                        onCategoryClick = { category -> vm.navigateTo(Screen.CategoryDocuments(category)) }
                                     )
                                 }
 
@@ -717,6 +723,14 @@ BackHandler(
                                         )
                                     }
                                 }
+
+                            // ── Category Documents Screen ────────────────────────────
+                            is Screen.CategoryDocuments -> {
+                                CategoryDocumentsScreen(
+                                    categoryName = screen.categoryName,
+                                    onBack = { vm.goBack() }
+                                )
+                            }
 
                             // ── FSSAI Compliance Screen ────────────────────────────────
                             is Screen.FssaCompliance -> {

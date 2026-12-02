@@ -101,11 +101,10 @@ fun OwnerHomeScreen(
             if (selectedBusinessId == null) {
                 // Header
                 Surface(
-                    modifier = Modifier.fillMaxWidth().topBarShadow(),
-                    color = colors.background,
-                    shadowElevation = 4.dp
+                    modifier = Modifier.fillMaxWidth(),
+                    color = colors.headerBar,
                 ) {
-                    Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+                    Column(modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 8.dp), verticalArrangement = Arrangement.Center) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -474,7 +473,7 @@ private fun BusinessCard(
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            business.category, fontSize = 11.sp, color = colors.textSecondary,
+                            AppStrings.get(lang, business.category), fontSize = 11.sp, color = colors.textSecondary,
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false)
                         )
@@ -612,11 +611,10 @@ private fun BusinessDetailView(
     Column(modifier = Modifier.fillMaxSize()) {
         // Business Detail Header
         Surface(
-            modifier = Modifier.fillMaxWidth().topBarShadow(),
-            color = colors.background,
-            shadowElevation = 4.dp
+            modifier = Modifier.fillMaxWidth(),
+            color = colors.headerBar,
         ) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Column(modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 8.dp), verticalArrangement = Arrangement.Center) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -624,8 +622,8 @@ private fun BusinessDetailView(
                     CircularBackButton(onClick = onBack)
                     Spacer(modifier = Modifier.width(4.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(business.name, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
-                        Text("${business.category} • ${business.scale} • ${business.state}", fontSize = 12.sp, color = colors.textSecondary)
+                        Text(business.name, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(AppStrings.get(lang, business.category), fontSize = 12.sp, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     IconButton(onClick = onEdit) {
                         Icon(Icons.Default.Edit, contentDescription = AppStrings.get(lang, "Edit"), tint = colors.primary)

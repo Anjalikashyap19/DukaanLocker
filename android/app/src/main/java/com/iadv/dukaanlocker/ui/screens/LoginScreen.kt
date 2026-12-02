@@ -437,11 +437,12 @@ fun LoginScreen(
                 )
                 TextButton(
                     onClick = onRegister,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
                     colors = ButtonDefaults.textButtonColors(contentColor = footerContent)
                 ) {
                     Text(
                         text = AppStrings.get(lang, "Sign Up"),
-                        fontSize = 16.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = footerContent
                     )

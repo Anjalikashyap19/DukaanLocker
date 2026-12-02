@@ -65,18 +65,17 @@ fun ManageManagersScreen(
     ) {
         // Header
         Surface(
-            modifier = Modifier.fillMaxWidth().topBarShadow(),
-            color = colors.background,
-            shadowElevation = 4.dp
+            modifier = Modifier.fillMaxWidth(),
+            color = colors.headerBar,
         ) {
             Row(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .fillMaxWidth().heightIn(min = 68.dp)
+                    .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 CircularBackButton(onClick = onBack)
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(4.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(AppStrings.get(lang, "Manage Managers"), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
                     Text(
@@ -281,7 +280,7 @@ private fun ManagerCard(
                     ) {
                         Icon(Icons.Default.Store, contentDescription = null, tint = colors.primary, modifier = Modifier.size(14.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("${biz.name} \u2022 ${biz.category}", fontSize = 13.sp, color = colors.textPrimary)
+                        Text("${biz.name} \u2022 ${AppStrings.get(lang, biz.category)}", fontSize = 13.sp, color = colors.textPrimary)
                     }
                 }
             }
@@ -321,7 +320,7 @@ private fun ManagerCard(
                             Spacer(modifier = Modifier.width(8.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(biz.name, fontSize = 13.sp, color = colors.textPrimary, fontWeight = FontWeight.Medium)
-                                Text(biz.category, fontSize = 11.sp, color = colors.textSecondary)
+                                Text(AppStrings.get(lang, biz.category), fontSize = 11.sp, color = colors.textSecondary)
                             }
                             Icon(Icons.Default.Check, contentDescription = null, tint = colors.primary, modifier = Modifier.size(16.dp))
                         }
@@ -460,7 +459,7 @@ private fun AddManagerDialog(
                         Spacer(modifier = Modifier.width(8.dp))
                         Column {
                             Text(biz.name, fontSize = 14.sp, color = colors.textPrimary, fontWeight = FontWeight.Medium)
-                            Text(biz.category, fontSize = 11.sp, color = colors.textSecondary)
+                            Text(AppStrings.get(lang, biz.category), fontSize = 11.sp, color = colors.textSecondary)
                         }
                     }
                 }

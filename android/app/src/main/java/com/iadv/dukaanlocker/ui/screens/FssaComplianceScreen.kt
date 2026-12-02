@@ -38,7 +38,6 @@ import com.iadv.dukaanlocker.ToastType
 import com.iadv.dukaanlocker.api.FssaComplianceStatus
 import com.iadv.dukaanlocker.ui.components.EmptyStateView
 import com.iadv.dukaanlocker.ui.theme.LocalAppColors
-import com.iadv.dukaanlocker.ui.theme.topBarShadow
 
 @Composable
 fun FssaComplianceScreen(
@@ -108,12 +107,11 @@ fun FssaComplianceScreen(
 
     Column(modifier = Modifier.fillMaxSize().background(colors.background)) {
         Surface(
-            modifier = Modifier.fillMaxWidth().topBarShadow(),
-            color = colors.background,
-            shadowElevation = 2.dp
+            modifier = Modifier.fillMaxWidth(),
+            color = colors.headerBar,
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 CircularBackButton(onClick = onBack)

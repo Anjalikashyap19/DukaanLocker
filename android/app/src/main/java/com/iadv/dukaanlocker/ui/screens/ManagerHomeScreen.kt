@@ -125,14 +125,13 @@ fun ManagerHomeScreen(
         } else {
             // Header
         Surface(
-            modifier = Modifier.fillMaxWidth().topBarShadow(),
-            color = colors.background,
-            shadowElevation = 4.dp
+            modifier = Modifier.fillMaxWidth(),
+            color = colors.headerBar,
         ) {
             Row(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                    .fillMaxWidth().heightIn(min = 68.dp)
+                    .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -212,7 +211,7 @@ fun ManagerHomeScreen(
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(business.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
-                                    Text("${business.category} • $secured/$total ${AppStrings.get(lang, "docs secured")}", fontSize = 12.sp, color = colors.textSecondary)
+                                    Text("${AppStrings.get(lang, business.category)} • $secured/$total ${AppStrings.get(lang, "docs secured")}", fontSize = 12.sp, color = colors.textSecondary)
                                 }
                                 Icon(Icons.Default.ChevronRight, contentDescription = null, tint = colors.textSecondary)
                             }
@@ -261,17 +260,17 @@ private fun ManagerBusinessDetailView(
     val total = documents.size
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Surface(modifier = Modifier.fillMaxWidth().topBarShadow(), color = colors.background, shadowElevation = 4.dp) {
+        Surface(modifier = Modifier.fillMaxWidth(), color = colors.headerBar) {
             Row(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .fillMaxWidth().heightIn(min = 68.dp)
+                    .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 CircularBackButton(onClick = onBack)
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(business.name, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
-                    Text("${business.category} • ${business.scale}", fontSize = 12.sp, color = colors.textSecondary)
+                    Text(business.name, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
+                    Text("${AppStrings.get(lang, business.category)} • ${business.scale}", fontSize = 12.sp, color = colors.textSecondary)
                 }
                 Text("$secured/$total", fontSize = 14.sp, fontWeight = FontWeight.Bold,
                         color = if (secured == total) colors.success else colors.accent)

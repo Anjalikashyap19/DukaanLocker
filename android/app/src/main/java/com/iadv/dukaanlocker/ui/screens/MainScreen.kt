@@ -2,6 +2,7 @@ package com.iadv.dukaanlocker.ui.screens
 
 import android.content.res.Configuration
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -16,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -24,13 +26,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.iadv.dukaanlocker.ui.components.LauncherLogo
+import com.iadv.dukaanlocker.R
+import com.iadv.dukaanlocker.ui.model.BusinessCategories
 import com.iadv.dukaanlocker.ui.strings.AppStrings
 import com.iadv.dukaanlocker.ui.strings.LocalAppLanguage
 import com.iadv.dukaanlocker.ui.strings.appLanguages
@@ -62,19 +68,26 @@ private val featureBanners = listOf(
 )
 
 // ── Document types carousel data ──
-private data class DocType(val name: String, val icon: ImageVector, val color: Color)
+// Official logos (PNGs shipped in res/drawable) are preferred over the
+// generic vector icons. Items without a logo fall back to their icon.
+private data class DocType(
+    val name: String,
+    val logoRes: Int? = null,
+    val icon: ImageVector? = null,
+    val color: Color = Color(0xFF64748B),
+    val iconSize: Dp? = null
+)
 
 private val docTypes = listOf(
-    DocType("GST Certificate", Icons.Default.Receipt, Color(0xFF2563EB)),
-    DocType("PAN Card", Icons.Default.CreditCard, Color(0xFFF59E0B)),
-    DocType("Aadhaar Card", Icons.Default.Person, Color(0xFF0F766E)),
-    DocType("FSSAI License", Icons.Default.LocalDining, Color(0xFFE91E63)),
-    DocType("Trade License", Icons.Default.Assignment, Color(0xFF7C3AED)),
-    DocType("Shop & Est.", Icons.Default.Store, Color(0xFF009688)),
-    DocType("Fire NOC", Icons.Default.LocalFireDepartment, Color(0xFFFF5722)),
-    DocType("Udyam Reg.", Icons.Default.Business, Color(0xFF3F51B5)),
-    DocType("Drug License", Icons.Default.Medication, Color(0xFF2196F3)),
-    DocType("Factory License", Icons.Default.Factory, Color(0xFF795548))
+    DocType("MSME Registration", R.drawable.msme, Icons.Default.Business, Color(0xFF3F51B5)),
+    DocType("FSSAI License", R.drawable.fssai, Icons.Default.Verified, Color(0xFFE91E63)),
+    DocType("GST Certificate", R.drawable.gst, Icons.Default.Receipt, Color(0xFF2563EB), iconSize = 76.dp),
+    DocType("Drug License", R.drawable.drug, Icons.Default.Medication, Color(0xFF2196F3)),
+    DocType("PAN Card", R.drawable.pan, Icons.Default.CreditCard, Color(0xFFF59E0B)),
+    DocType("Aadhaar Card", R.drawable.aadhaar, Icons.Default.Person, Color(0xFF0F766E)),
+    DocType("Trade License", R.drawable.trade_license, Icons.Default.Assignment, Color(0xFF7C3AED)),
+    DocType("Shop & Establishment", R.drawable.shop_esta, Icons.Default.Store, Color(0xFF009688)),
+    DocType("Fire NOC", R.drawable.fire_noc, Icons.Default.LocalFireDepartment, Color(0xFFFF5722))
 )
 
 // ── Pastel fill colors for document icons ──
@@ -90,7 +103,8 @@ private val docPastelColors = listOf(
 @Composable
 fun MainScreen(
     onGetStarted: () -> Unit,
-    onLanguageChanged: (String) -> Unit = {}
+    onLanguageChanged: (String) -> Unit = {},
+    onCategoryClick: (String) -> Unit = {}
 ) {
     val colors = LocalAppColors.current
 
@@ -98,43 +112,7 @@ fun MainScreen(
     val selectedLang = appLanguages.firstOrNull { it.code == lang } ?: appLanguages[0]
     var langExpanded by remember { mutableStateOf(false) }
 
-    val categories = remember {
-        listOf(
-            "Beauty, Salon & Personal Care",
-            "Restaurants, Hotels & Catering",
-            "Food Retail & Grocery",
-            "Healthcare, Clinics & Diagnostics",
-            "Pharmacy, Medicines & Medical Equipment",
-            "Education & Training",
-            "Garments, Textile & Tailoring",
-            "IT, Software & Digital Services",
-            "Electronics, Electrical & Telecom",
-            "Automobile, Transport & Travel",
-            "Banking, Finance & Insurance",
-            "Construction Materials, Hardware & Industrial Goods",
-            "Courier, Logistics & Warehousing",
-            "Professional & Consultancy Services",
-            "Others"
-        )
-    }
-
-    val catIcons = remember {
-        listOf(
-            Icons.Default.Face, Icons.Default.Restaurant, Icons.Default.Store, Icons.Default.LocalHospital,
-            Icons.Default.Medication, Icons.Default.School, Icons.Default.Checkroom, Icons.Default.Computer,
-            Icons.Default.DevicesOther, Icons.Default.DirectionsCar, Icons.Default.AccountBalance,
-            Icons.Default.Hardware, Icons.Default.LocalShipping, Icons.Default.Work, Icons.Default.MoreHoriz
-        )
-    }
-
-    val catColors = remember {
-        listOf(
-            Color(0xFFE91E63), Color(0xFF9C27B0), Color(0xFF3F51B5), Color(0xFF2196F3),
-            Color(0xFF009688), Color(0xFF4CAF50), Color(0xFF8BC34A), Color(0xFFFF9800),
-            Color(0xFFFF5722), Color(0xFF795548), Color(0xFF607D8B), Color(0xFF0F766E),
-            Color(0xFFF59E0B), Color(0xFF7C3AED), Color(0xFF64748B)
-        )
-    }
+    val categories = remember { BusinessCategories.featured }
 
     val navColor = colors.primary
 
@@ -287,12 +265,13 @@ fun MainScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         row.forEachIndexed { colIdx, cat ->
-                            val globalIdx = categories.indexOf(cat)
                             CategoryListCard(
                                 name = AppStrings.get(lang, cat),
-                                icon = catIcons.getOrElse(globalIdx) { Icons.Default.Business },
-                                accent = catColors.getOrElse(globalIdx) { colors.primary },
+                                icon = BusinessCategories.iconFor(cat),
+                                accent = BusinessCategories.accentFor(cat),
                                 colors = colors,
+                                categoryKey = cat,
+                                onCategoryClick = onCategoryClick,
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -481,12 +460,25 @@ private fun DocumentsCarousel(lang: String, colors: AppColors) {
                             .background(docPastelColors.getOrElse(idx) { Color(0xFFF1F5F9) }),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            doc.icon,
-                            contentDescription = null,
-                            modifier = Modifier.size(32.dp),
-                            tint = doc.color
-                        )
+                        // Slightly larger than before so official logos have a
+                        // bit more breathing room inside the pastel circle.
+                        val carouselDocIconSize = doc.iconSize ?: 68.dp
+
+                        if (doc.logoRes != null) {
+                            Image(
+                                painter = painterResource(id = doc.logoRes),
+                                contentDescription = null,
+                                modifier = Modifier.size(carouselDocIconSize),
+                                contentScale = ContentScale.Fit
+                            )
+                        } else if (doc.icon != null) {
+                            Icon(
+                                doc.icon,
+                                contentDescription = null,
+                                modifier = Modifier.size(carouselDocIconSize),
+                                tint = doc.color
+                            )
+                        }
                     }
                     Spacer(modifier = Modifier.height(7.dp))
                     Text(
@@ -510,26 +502,38 @@ private fun CategoryListCard(
     icon: ImageVector,
     accent: Color,
     colors: AppColors,
+    categoryKey: String,
+    onCategoryClick: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-        Surface(
+    val scope = rememberCoroutineScope()
+
+    val cardShape = RoundedCornerShape(18.dp)
+
+    Surface(
         modifier = modifier
-            .height(85.dp)
-            .fillMaxWidth()
-            .clickable {
-                // placeholder for click handling
-            },
-        shape = RoundedCornerShape(18.dp),
+            .height(92.dp)
+            .fillMaxWidth(),
+        shape = cardShape,
         color = Color(0xFFF7F0F0),
         tonalElevation = 0.dp,
         shadowElevation = 1.dp
     ) {
         Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .fillMaxSize()
+                .clip(cardShape)
+                .clickable {
+                    // Small delay so the press ripple/click feedback is visible
+                    // before navigating to the category documents screen.
+                    scope.launch {
+                        delay(300)
+                        onCategoryClick(categoryKey)
+                    }
+                }
+                .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
+            horizontalArrangement = Arrangement.Start
         ) {
             Box(
                 modifier = Modifier
@@ -541,24 +545,28 @@ private fun CategoryListCard(
                 Icon(
                     icon,
                     contentDescription = null,
-                    modifier = Modifier.size(22.dp),
+                    // 90% of the 40dp tile so the glyph doesn't float in it.
+                    modifier = Modifier.size(36.dp),
                     tint = accent
                 )
             }
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(modifier = Modifier.width(8.dp))
             Column(
                 modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                horizontalAlignment = Alignment.Start,
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
                     text = name,
-                    fontSize = 12.sp,
+                    // Long category names (e.g. "Construction Materials, Hardware &
+                    // Industrial Goods") need four short lines to avoid a ragged
+                    // mid-word ellipsis in the two-column grid.
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
                     color = colors.textPrimary,
-                    lineHeight = 18.sp,
-                    maxLines = 3,
-                    textAlign = TextAlign.Center
+                    lineHeight = 14.sp,
+                    maxLines = 4,
+                    textAlign = TextAlign.Start
                 )
             }
         }
