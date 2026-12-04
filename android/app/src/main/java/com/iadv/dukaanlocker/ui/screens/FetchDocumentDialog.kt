@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.iadv.dukaanlocker.*
+import com.iadv.dukaanlocker.api.DrugLicenseVerificationResponse
 import com.iadv.dukaanlocker.api.FssaiVerificationResponse
 import com.iadv.dukaanlocker.api.GstVerificationResponse
 import com.iadv.dukaanlocker.api.UdyamVerifyResponse
@@ -116,7 +117,7 @@ fun FetchDocumentDialog(
     onInitMsmeCaptcha: (((String, String) -> Unit) -> Unit)? = null,
     onFetchMsme: ((shopId: String, udyamNumber: String, sessionId: String, captchaText: String, (Boolean, UdyamVerifyResponse?) -> Unit) -> Unit)? = null,
     onFetchFssai: ((shopId: String, licenseNumber: String, (Boolean, FssaiVerificationResponse?) -> Unit) -> Unit)? = null,
-    onFetchDrugLicense: ((shopId: String, licenseNumber: String, (Boolean, Any?) -> Unit) -> Unit)? = null)
+    onFetchDrugLicense: ((shopId: String, licenseNumber: String, (Boolean, DrugLicenseVerificationResponse?) -> Unit) -> Unit)? = null)
 {
     val colors = LocalAppColors.current
     val lang = LocalAppLanguage.current
@@ -168,7 +169,7 @@ fun FetchDocumentDialog(
     var pendingGstResult by remember { mutableStateOf<Pair<Boolean, GstVerificationResponse?>?>(null) }
     var pendingMsmeResult by remember { mutableStateOf<Pair<Boolean, UdyamVerifyResponse?>?>(null) }
     var pendingFssaiResult by remember { mutableStateOf<Pair<Boolean, FssaiVerificationResponse?>?>(null) }
-    var pendingDrugLicenseResult by remember { mutableStateOf<Pair<Boolean, Any?>?>(null) }
+    var pendingDrugLicenseResult by remember { mutableStateOf<Pair<Boolean, DrugLicenseVerificationResponse?>?>(null) }
 
     val labelText = docFetchLabel(doc.type)
     val isGst = doc.type == "GST"
@@ -272,13 +273,13 @@ fun FetchDocumentDialog(
             isFetching = false
             if (success && response != null) {
                 onSuccess(
-                    regInput.trim(),
-                    "Issue Date: " + SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date()),
-                    "Expiry Date: " + SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date(System.currentTimeMillis() + 6L * 365 * 24 * 60 * 60 * 1000))
+                    response.licenseNumber ?: regInput.trim(),
+                    formatFssaiExpiry(response.issueDate),
+                    formatFssaiExpiry(response.expiryDate)
                 )
                 onFetchSuccess()
             } else {
-                fetchError = "Verification failed. Please check the drug license number and try again."
+                fetchError = response?.errorMessage ?: "Verification failed. Please check the drug license number and try again."
                 onFetchFailure()
             }
         }

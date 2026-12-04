@@ -8,8 +8,10 @@ import java.lang.reflect.Method;
 
 import org.junit.jupiter.api.Test;
 
+import com.shoplocker.fssai.dto.DrugLicenseVerificationResponse;
 import com.shoplocker.fssai.dto.GstVerificationResponse;
 import com.shoplocker.fssai.dto.MsmeParsedData;
+import com.shoplocker.fssai.util.DrugLicenseHtmlGenerator;
 import com.shoplocker.fssai.util.FssaiHtmlGenerator;
 import com.shoplocker.fssai.util.GstHtmlGenerator;
 import com.shoplocker.fssai.util.MsmeHtmlGenerator;
@@ -70,6 +72,30 @@ class CertificateFormatTest {
                 null);
     }
 
+    private static DrugLicenseVerificationResponse drugData() {
+        DrugLicenseVerificationResponse data = new DrugLicenseVerificationResponse();
+        data.setSuccess(true);
+        data.setLicenseNumber("RLF20AP2026007296");
+        data.setLicenseHolderName("APOLLO PHARMACY(A UNIT OF APOLLO PHARMACIES LIMITED)");
+        data.setLicenseForm("Form 20");
+        data.setStatus("Active");
+        data.setLicenseActive(true);
+        data.setExpiryDate("17-Aug-2031");
+        data.setPremises("M/s.GMR VISAKHAPATNAM INTERNATIONAL AIRPORT, at the Alluri Sitaramaraju International Airport Premises, Domestic Departure SHA, Level 1, Bhogapuram, Andhra Pradesh, Vizianagaram, Andhra Pradesh - 535216");
+        data.setState("Andhra Pradesh");
+        data.setDistrict("Vizianagaram");
+        return data;
+    }
+
+    private static String drugHtml(DrugLicenseVerificationResponse data) {
+        return DrugLicenseHtmlGenerator.generateCertificateHtml(
+                data.getLicenseNumber(), data.getLicenseHolderName(), data.getLicenseForm(),
+                data.getKindOfBusiness(), data.getStatus(), data.getLicenseActive(),
+                data.getIssueDate(), data.getExpiryDate(), data.getState(), data.getDistrict(),
+                data.getFlatDoor(), data.getPremises(), data.getContactPerson(),
+                data.getRegistrationNumber(), false);
+    }
+
     private static MsmeParsedData msmeData() {
         MsmeParsedData data = new MsmeParsedData();
         data.setUdyamNumber("UDYAM-MH-00-0000123");
@@ -103,6 +129,38 @@ class CertificateFormatTest {
 
         assertEquals(fssai, gst, "GST certificate must reuse the exact FSSAI stylesheet");
         assertEquals(fssai, msme, "MSME certificate must reuse the exact FSSAI stylesheet");
+    }
+
+    @Test
+    void drugCertificateSharesTheSharedStylesheet() {
+        assertEquals(styleOf(fssaiHtml()), styleOf(drugHtml(drugData())),
+                "Drug License certificate must reuse the exact FSSAI stylesheet");
+    }
+
+    @Test
+    void drugCertificateUsesMappedApiFields() throws Exception {
+        String html = drugHtml(drugData());
+
+        assertTrue(html.contains("Drug Control Administration"), "DCA header line");
+        assertTrue(html.contains("RLF20AP2026007296"), "license number");
+        assertTrue(html.contains("Form 20"), "license form field");
+        assertTrue(html.contains("badge-active"), "active status badge");
+        assertTrue(html.contains("Vizianagaram"), "mapped full address");
+        assertTrue(html.contains(QrCodePng.pngDataUri("DRUG:RLF20AP2026007296")), "QR payload");
+        assertEquals(3, occurrences(html, "data:image/png;base64,"), "QR + logo + tick");
+    }
+
+    @Test
+    void drugCertificateEscapesUntrustedApiFields() {
+        DrugLicenseVerificationResponse data = drugData();
+        data.setLicenseHolderName("<script>alert(1)</script>");
+        data.setPremises("A & B <C>");
+
+        String html = drugHtml(data);
+
+        assertFalse(html.contains("<script>alert(1)</script>"), "raw script must never reach the certificate");
+        assertTrue(html.contains("&lt;script&gt;alert(1)&lt;/script&gt;"), "holder is XML escaped");
+        assertTrue(html.contains("A &amp; B &lt;C&gt;"), "premises is XML escaped");
     }
 
     @Test
@@ -157,6 +215,18 @@ class CertificateFormatTest {
         assertEquals(1, service.pageCount(pdf), "GST certificate must fit one page");
         assertTrue(data.getCertificateHtml() != null && data.getCertificateHtml().contains("GST"),
                 "the stored HTML is the one that produced the PDF");
+    }
+
+    @Test
+    void drugCertificateRendersOnOnePage() {
+        DrugLicenseVerificationResponse data = drugData();
+        DrugLicenseVerificationService service = new DrugLicenseVerificationService(null);
+
+        byte[] pdf = service.renderCertificate(data, data.getLicenseNumber());
+
+        assertEquals(1, service.pageCount(pdf), "Drug License certificate must fit one page");
+        assertTrue(data.getCertificateHtml() != null && data.getCertificateHtml().contains("badge-active"),
+                "the stored HTML contains the mapped license status");
     }
 
     @Test

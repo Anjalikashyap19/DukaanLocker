@@ -107,6 +107,11 @@ public class DrugLicenseVerificationController {
 
         shopService.assertDocumentNotReused(shopId, verification.getContentHash());
 
+        String businessType = verification.getKindOfBusiness();
+        if (businessType == null || businessType.isBlank()) {
+            businessType = verification.getLicenseForm();
+        }
+
         shopService.uploadOrReuploadDocument(
                 shopId,
                 DocumentType.DRUG_LICENSE,
@@ -116,7 +121,7 @@ public class DrugLicenseVerificationController {
                 issueDate,
                 expiryDate,
                 verification.getContentHash(),
-                verification.getKindOfBusiness()
+                businessType
         );
 
         return ResponseEntity.ok(verification);
@@ -132,6 +137,9 @@ public class DrugLicenseVerificationController {
                 java.time.format.DateTimeFormatter.ofPattern("d-M-yyyy"),
                 java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"),
                 java.time.format.DateTimeFormatter.ofPattern("d/M/yyyy"),
+                java.time.format.DateTimeFormatter.ofPattern("dd-MMM-yyyy", java.util.Locale.ENGLISH),
+                java.time.format.DateTimeFormatter.ofPattern("d-MMM-yyyy", java.util.Locale.ENGLISH),
+                java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy", java.util.Locale.ENGLISH),
                 java.time.format.DateTimeFormatter.ISO_LOCAL_DATE
         };
         for (java.time.format.DateTimeFormatter formatter : formatters) {

@@ -1,10 +1,16 @@
 package com.shoplocker.fssai.service;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.util.HexFormat;
+import java.util.Locale;
+import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,6 +18,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import com.shoplocker.fssai.dto.DrugLicenseVerificationResponse;
+import com.shoplocker.fssai.exception.FailureCode;
 import com.shoplocker.fssai.exception.FssaiException;
 import com.shoplocker.fssai.util.BusinessNameMatcher;
 import com.shoplocker.fssai.util.CertificateTemplate;
@@ -22,7 +29,7 @@ import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.apache.hc.core5.http.ContentType;
-import org.apache.hc.core5.http.io.entity.EntityUtils;
+import org.apache.hc.core5.http.HttpEntity;
 import org.apache.hc.core5.util.Timeout;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -49,6 +56,12 @@ public class DrugLicenseVerificationService {
     private static final String USER_AGENT =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
+    private static final Pattern LICENSE_NUMBER_PATTERN = Pattern.compile("^[A-Za-z0-9/-]{4,40}$");
+    private static final Pattern CONTROL_CHARS = Pattern.compile("[\\p{Cntrl}&&[^\\t\\n\\r]]");
+    private static final Pattern WHITESPACE = Pattern.compile("\\s+");
+    private static final int MAX_RESPONSE_BYTES = 1_048_576;
+    private static final int MAX_FIELD_LENGTH = 2_000;
+
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final LocalFileStorageService localFileStorageService;
 
@@ -68,7 +81,7 @@ public class DrugLicenseVerificationService {
      */
     public DrugLicenseVerificationResponse verifyLicense(String licenseNumber, Long userId, Long shopId,
                                                          String expectedBusinessName) {
-        String normalized = licenseNumber.trim();
+        String normalized = normalizeLicenseNumber(licenseNumber);
 
         // Step 1: call the State Drugs Department API
         String body = callDrugLicenseApi(normalized);
@@ -158,7 +171,10 @@ public class DrugLicenseVerificationService {
         return DrugLicenseHtmlGenerator.generateCertificateHtml(
                 data.getLicenseNumber(),
                 data.getLicenseHolderName(),
+                data.getLicenseForm(),
                 data.getKindOfBusiness(),
+                data.getStatus(),
+                data.getLicenseActive(),
                 data.getIssueDate(),
                 data.getExpiryDate(),
                 data.getState(),
@@ -185,12 +201,18 @@ public class DrugLicenseVerificationService {
      * Transport / HTTP failures raise {@link FssaiException}.
      */
     private String callDrugLicenseApi(String licenseNumber) {
-        String url = drugLicenseApiBaseUrl + licenseNumber;
+        String baseUrl = drugLicenseApiBaseUrl == null ? "" : drugLicenseApiBaseUrl.trim();
+        if (baseUrl.isEmpty()) {
+            throw new FssaiException(
+                    "Drug license verification is not configured. Please try again later.",
+                    FailureCode.FSSAI_VERIFICATION_FAILED);
+        }
+        String url = baseUrl + URLEncoder.encode(licenseNumber, StandardCharsets.UTF_8);
         log.info("Drug license request for license: {}, URL: {}", licenseNumber, url);
-        return executeGet(url, licenseNumber, true);
+        return executeGet(url, licenseNumber);
     }
 
-    private String executeGet(String url, String licenseNumber, boolean required) {
+    private String executeGet(String url, String licenseNumber) {
         RequestConfig config = RequestConfig.custom()
                 .setConnectTimeout(Timeout.ofSeconds(10))
                 .setResponseTimeout(Timeout.ofSeconds(20))
@@ -199,6 +221,7 @@ public class DrugLicenseVerificationService {
 
         try (CloseableHttpClient client = HttpClients.custom()
                 .setDefaultRequestConfig(config)
+                .disableRedirectHandling()
                 .build()) {
 
             HttpGet request = new HttpGet(url);
@@ -210,14 +233,14 @@ public class DrugLicenseVerificationService {
                 log.info("Drug license upstream HTTP status {} for license {}", status, licenseNumber);
 
                 if (status == 200) {
-                    return EntityUtils.toString(response.getEntity());
+                    return readBody(response.getEntity());
                 }
                 if (status == 404) {
                     return "{\"error\": \"License not found\"}";
                 }
                 throw new FssaiException(
                         "Drug license verification service returned an error (HTTP " + status + "). Please try again later.",
-                        com.shoplocker.fssai.exception.FailureCode.FSSAI_VERIFICATION_FAILED);
+                        FailureCode.FSSAI_VERIFICATION_FAILED);
             });
 
         } catch (FssaiException e) {
@@ -226,7 +249,22 @@ public class DrugLicenseVerificationService {
             log.error("Failed to verify drug license: {}", licenseNumber, e);
             throw new FssaiException(
                     "We couldn't complete the drug license verification right now. Please try again in a few minutes.",
-                    com.shoplocker.fssai.exception.FailureCode.FSSAI_VERIFICATION_FAILED, e);
+                    FailureCode.FSSAI_VERIFICATION_FAILED, e);
+        }
+    }
+
+    private String readBody(HttpEntity entity) throws IOException {
+        if (entity == null) {
+            return "";
+        }
+        try (InputStream inputStream = entity.getContent()) {
+            byte[] bytes = inputStream.readNBytes(MAX_RESPONSE_BYTES + 1);
+            if (bytes.length > MAX_RESPONSE_BYTES) {
+                throw new FssaiException(
+                        "Drug license verification service returned an oversized response.",
+                        FailureCode.FSSAI_VERIFICATION_FAILED);
+            }
+            return new String(bytes, StandardCharsets.UTF_8);
         }
     }
 
@@ -241,73 +279,80 @@ public class DrugLicenseVerificationService {
 
         try {
             JsonNode root = objectMapper.readTree(body);
+            JsonNode record = locateRecord(root);
 
-            // Upstream may wrap the record under a "record"/"data" key, or return it at the top level.
-            JsonNode record = root.path("record");
-            if (record.isMissingNode() || record.isNull()) {
-                record = root.path("data");
+            JsonNode errorNode = firstNode(root, record, "error");
+            if (hasErrorValue(errorNode)) {
+                String errorText = errorNode.isContainerNode()
+                        ? cleanText(errorNode.toString())
+                        : cleanText(errorNode.asText());
+                return DrugLicenseVerificationResponse.error(
+                        "Drug license not found: " + (isBlank(errorText) ? "unknown error" : errorText));
             }
-            if (record.isMissingNode() || record.isNull() || record.size() == 0) {
-                record = root;
-            }
-
-            // Check for an explicit error flag/message
-            if (root.hasNonNull("error")) {
-                return DrugLicenseVerificationResponse.error("Drug license not found: " + root.get("error").asText());
-            }
-            if (record.hasNonNull("error")) {
-                return DrugLicenseVerificationResponse.error("Drug license not found: " + record.get("error").asText());
+            if (root.has("success") && !root.get("success").asBoolean(true)) {
+                String message = firstText(root, record, "message", "errorMessage");
+                return DrugLicenseVerificationResponse.error(
+                        isBlank(message) ? "Drug license not found." : message);
             }
 
-            String licenseNumberValue = text(record, "licenseNumber");
-            if (isBlank(licenseNumberValue)) licenseNumberValue = text(record, "licenseno");
-            if (isBlank(licenseNumberValue)) licenseNumberValue = text(root, "licenseNumber");
-            if (isBlank(licenseNumberValue)) licenseNumberValue = licenseNumber;
+            String licenseNumberValue = firstText(record, root,
+                    "str_ondls_licence_no", "licence_no", "licenceNo",
+                    "licenseNumber", "licenseno", "license_no");
+            String licenseHolderName = firstText(record, root,
+                    "institute_name", "licenseHolderName", "holderName",
+                    "firmName", "companyName", "companyname");
+            String licenseForm = firstText(record, root,
+                    "licence_form_no", "licenseFormNo", "licenceForm",
+                    "licenseForm", "formNo");
+            String kindOfBusiness = firstText(record, root,
+                    "kindOfBusiness", "kind_of_business", "kob");
+            String status = firstText(record, root,
+                    "licence_status", "licenseStatus", "status", "statusdesc");
+            String issueDate = firstText(record, root,
+                    "dt_issue_date", "dt_issue", "issueDate", "dateOfIssue", "issuedOn");
+            String expiryDate = firstText(record, root,
+                    "dt_curr_validity_date", "dt_valid_upto", "expiryDate",
+                    "validTill", "dateOfExpiry", "validUpto");
+            String state = firstText(record, root, "state", "stateName", "statename");
+            String district = firstText(record, root, "district", "districtName", "districtname");
+            String flatDoor = firstText(record, root,
+                    "flatDoor", "flatDoorNo", "flat_door_no", "flatdoor");
+            String premises = firstText(record, root,
+                    "full_address", "fullAddress", "premises", "premiseAddress",
+                    "premiseaddress", "address");
+            String contactPerson = firstText(record, root,
+                    "contactPerson", "contact_person", "technicalPersonName", "qualifiedPerson");
+            String registrationNumber = firstText(record, root,
+                    "registrationNumber", "registration_no", "registrationNo", "reg_no");
 
-            String licenseHolderName = text(record, "licenseHolderName");
-            if (isBlank(licenseHolderName)) licenseHolderName = text(record, "holderName");
-            if (isBlank(licenseHolderName)) licenseHolderName = text(root, "licenseHolderName");
+            if (isBlank(licenseNumberValue)) {
+                licenseNumberValue = licenseNumber;
+            } else if (!sameLicenseNumber(licenseNumberValue, licenseNumber)) {
+                log.warn("Drug license response mismatch: requested {}, received {}",
+                        licenseNumber, licenseNumberValue);
+                return DrugLicenseVerificationResponse.error(
+                        "The drug license verification service returned details for a different license number.");
+            }
 
-            String kindOfBusiness = text(record, "kindOfBusiness");
-            if (isBlank(kindOfBusiness)) kindOfBusiness = text(record, "kob");
-            if (isBlank(kindOfBusiness)) kindOfBusiness = text(root, "kindOfBusiness");
-
-            String issueDate = text(record, "issueDate");
-            if (isBlank(issueDate)) issueDate = text(record, "dateOfIssue");
-            if (isBlank(issueDate)) issueDate = text(root, "issueDate");
-
-            String expiryDate = text(record, "expiryDate");
-            if (isBlank(expiryDate)) expiryDate = text(record, "validTill");
-            if (isBlank(expiryDate)) expiryDate = text(root, "expiryDate");
-
-            String state = text(record, "state");
-            if (isBlank(state)) state = text(root, "state");
-
-            String district = text(record, "district");
-            if (isBlank(district)) district = text(root, "district");
-
-            String flatDoor = text(record, "flatDoor");
-            if (isBlank(flatDoor)) flatDoor = text(record, "flatDoorNo");
-            if (isBlank(flatDoor)) flatDoor = text(root, "flatDoor");
-
-            String premises = text(record, "premises");
-            if (isBlank(premises)) premises = text(root, "premises");
-
-            String contactPerson = text(record, "contactPerson");
-            if (isBlank(contactPerson)) contactPerson = text(root, "contactPerson");
-
-            String registrationNumber = text(record, "registrationNumber");
-            if (isBlank(registrationNumber)) registrationNumber = text(root, "registrationNumber");
+            Boolean licenseActive = parseBoolean(firstText(record, root,
+                    "licenseActive", "licenceActive", "isActive", "active"));
+            if (licenseActive == null && !isBlank(status)) {
+                licenseActive = status.equalsIgnoreCase("active");
+            }
 
             if (isBlank(licenseHolderName) && isBlank(premises)) {
                 return DrugLicenseVerificationResponse.error(
                         "Could not extract drug license details for this license number.");
             }
 
-            return DrugLicenseVerificationResponse.ok(
+            DrugLicenseVerificationResponse response = DrugLicenseVerificationResponse.ok(
                     licenseNumberValue, licenseHolderName, kindOfBusiness, issueDate,
                     expiryDate, state, district, flatDoor, premises, contactPerson,
                     registrationNumber, null, null);
+            response.setLicenseForm(licenseForm);
+            response.setStatus(status);
+            response.setLicenseActive(licenseActive);
+            return response;
 
         } catch (Exception e) {
             log.error("Failed to parse drug license verification response for {}", licenseNumber, e);
@@ -315,14 +360,131 @@ public class DrugLicenseVerificationService {
         }
     }
 
+    private JsonNode locateRecord(JsonNode root) {
+        if (root == null || root.isNull()) {
+            return null;
+        }
+        if (root.isArray() && root.size() > 0) {
+            return root.get(0);
+        }
+        JsonNode wrapped = recordFrom(root.get("record"));
+        if (wrapped != null) {
+            return wrapped;
+        }
+        wrapped = recordFrom(root.get("data"));
+        if (wrapped != null) {
+            return wrapped;
+        }
+        return root;
+    }
+
+    private JsonNode recordFrom(JsonNode node) {
+        if (node == null || node.isNull()) {
+            return null;
+        }
+        if (node.isObject()) {
+            return node;
+        }
+        if (node.isArray() && node.size() > 0) {
+            JsonNode first = node.get(0);
+            return first != null && first.isObject() ? first : null;
+        }
+        return null;
+    }
+
+    private JsonNode firstNode(JsonNode primary, JsonNode fallback, String field) {
+        for (JsonNode node : new JsonNode[]{primary, fallback}) {
+            if (node == null || node.isNull()) continue;
+            JsonNode value = node.get(field);
+            if (value != null && !value.isNull()) {
+                return value;
+            }
+        }
+        return null;
+    }
+
+    private boolean hasErrorValue(JsonNode node) {
+        if (node == null || node.isNull()) {
+            return false;
+        }
+        if (node.isBoolean()) {
+            return node.asBoolean();
+        }
+        if (node.isContainerNode()) {
+            return true;
+        }
+        String value = node.asText();
+        return !isBlank(value);
+    }
+
+    private String firstText(JsonNode primary, JsonNode fallback, String... fields) {
+        for (JsonNode node : new JsonNode[]{primary, fallback}) {
+            if (node == null || node.isNull()) continue;
+            for (String field : fields) {
+                String value = text(node, field);
+                if (!isBlank(value)) {
+                    return cleanText(value);
+                }
+            }
+        }
+        return null;
+    }
+
     private String text(JsonNode node, String field) {
         if (node == null) return null;
         JsonNode value = node.get(field);
-        if (value == null || value.isNull()) return null;
+        if (value == null || value.isNull() || value.isContainerNode()) return null;
         String text = value.asText();
         if (text == null) return null;
         text = text.trim();
         return text.isEmpty() ? null : text;
+    }
+
+    private String cleanText(String value) {
+        if (value == null) {
+            return null;
+        }
+        String cleaned = CONTROL_CHARS.matcher(value).replaceAll(" ");
+        cleaned = WHITESPACE.matcher(cleaned).replaceAll(" ").trim();
+        if (cleaned.length() > MAX_FIELD_LENGTH) {
+            cleaned = cleaned.substring(0, MAX_FIELD_LENGTH).trim();
+        }
+        return cleaned.isEmpty() ? null : cleaned;
+    }
+
+    private String normalizeLicenseNumber(String licenseNumber) {
+        if (isBlank(licenseNumber)) {
+            throw new FssaiException("Please enter a drug license number.", FailureCode.INVALID_REQUEST);
+        }
+        String normalized = licenseNumber.trim().toUpperCase(Locale.ROOT);
+        if (!LICENSE_NUMBER_PATTERN.matcher(normalized).matches()) {
+            throw new FssaiException("Please enter a valid drug license number.", FailureCode.INVALID_REQUEST);
+        }
+        return normalized;
+    }
+
+    private boolean sameLicenseNumber(String first, String second) {
+        return normalizeForComparison(first).equals(normalizeForComparison(second));
+    }
+
+    private String normalizeForComparison(String value) {
+        return value == null ? "" : value.replaceAll("[^A-Za-z0-9]", "").toUpperCase(Locale.ROOT);
+    }
+
+    private Boolean parseBoolean(String value) {
+        if (isBlank(value)) {
+            return null;
+        }
+        String normalized = value.trim().toLowerCase(Locale.ROOT);
+        if (normalized.equals("true") || normalized.equals("yes") || normalized.equals("1")
+                || normalized.equals("active")) {
+            return true;
+        }
+        if (normalized.equals("false") || normalized.equals("no") || normalized.equals("0")
+                || normalized.equals("inactive")) {
+            return false;
+        }
+        return null;
     }
 
     private boolean isBlank(String value) {

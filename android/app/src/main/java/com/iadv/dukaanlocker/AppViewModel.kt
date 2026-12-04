@@ -2015,7 +2015,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun fetchDrugLicense(shopId: String, licenseNumber: String, onResult: (Boolean, String?) -> Unit) {
+    fun fetchDrugLicense(shopId: String, licenseNumber: String, onResult: (Boolean, DrugLicenseVerificationResponse?) -> Unit) {
         viewModelScope.launch {
             try {
                 android.util.Log.d("DRUG_LICENSE_FETCH", ">>> REQUEST: shopId=$shopId, licenseNumber=$licenseNumber")
@@ -2034,9 +2034,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     if (response.isSuccessful) {
                         val body = response.body()
                         if (body != null && body.isSuccess) {
-                            onResult(true, body.pdfUrl)
+                            onResult(true, body)
                         } else {
-                            onResult(false, body?.errorMessage)
+                            onResult(false, body)
                         }
                     } else {
                         showToast("Drug license verification failed: ${response.parseErrorMessage()}", ToastType.ERROR)

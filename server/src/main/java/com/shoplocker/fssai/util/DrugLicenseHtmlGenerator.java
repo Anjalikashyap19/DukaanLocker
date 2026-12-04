@@ -15,8 +15,9 @@ public class DrugLicenseHtmlGenerator {
                                                   String expiryDate, String state, String district,
                                                   String flatDoor, String premises, String contactPerson,
                                                   String registrationNumber) {
-        return generateCertificateHtml(licenseNumber, licenseHolderName, kindOfBusiness, issueDate,
-                expiryDate, state, district, flatDoor, premises, contactPerson, registrationNumber, false);
+        return generateCertificateHtml(licenseNumber, licenseHolderName, null, kindOfBusiness,
+                null, null, issueDate, expiryDate, state, district, flatDoor, premises,
+                contactPerson, registrationNumber, false);
     }
 
     public static String generateCertificateHtml(String licenseNumber, String licenseHolderName,
@@ -24,7 +25,21 @@ public class DrugLicenseHtmlGenerator {
                                                   String expiryDate, String state, String district,
                                                   String flatDoor, String premises, String contactPerson,
                                                   String registrationNumber, boolean compact) {
+        return generateCertificateHtml(licenseNumber, licenseHolderName, null, kindOfBusiness,
+                null, null, issueDate, expiryDate, state, district, flatDoor, premises,
+                contactPerson, registrationNumber, compact);
+    }
+
+    public static String generateCertificateHtml(String licenseNumber, String licenseHolderName,
+                                                  String licenseForm, String kindOfBusiness,
+                                                  String status, Boolean licenseActive,
+                                                  String issueDate, String expiryDate,
+                                                  String state, String district,
+                                                  String flatDoor, String premises, String contactPerson,
+                                                  String registrationNumber, boolean compact) {
         boolean hasExpiry = expiryDate != null && !expiryDate.trim().isEmpty();
+        boolean active = Boolean.TRUE.equals(licenseActive)
+                || (licenseActive == null && status != null && status.equalsIgnoreCase("active"));
 
         StringBuilder premisesRows = new StringBuilder();
         if (isPresent(flatDoor)) {
@@ -33,8 +48,12 @@ public class DrugLicenseHtmlGenerator {
         if (isPresent(premises)) {
             premisesRows.append(CertificateTemplate.row("Premises", premises));
         }
-        premisesRows.append(CertificateTemplate.row("District", district));
-        premisesRows.append(CertificateTemplate.row("State / UT", state));
+        if (isPresent(district)) {
+            premisesRows.append(CertificateTemplate.row("District", district));
+        }
+        if (isPresent(state)) {
+            premisesRows.append(CertificateTemplate.row("State / UT", state));
+        }
 
         StringBuilder holderRows = new StringBuilder();
         holderRows.append(CertificateTemplate.row("License Holder", licenseHolderName));
@@ -47,8 +66,15 @@ public class DrugLicenseHtmlGenerator {
         if (isPresent(registrationNumber)) {
             licenceRows.append(CertificateTemplate.row("Registration Number", registrationNumber));
         }
+        if (isPresent(licenseForm)) {
+            licenceRows.append(CertificateTemplate.row("License Form", licenseForm));
+        }
         if (isPresent(kindOfBusiness)) {
             licenceRows.append(CertificateTemplate.row("Kind of Business", kindOfBusiness));
+        }
+        if (isPresent(status)) {
+            licenceRows.append(CertificateTemplate.rowHtml(
+                    "Status", CertificateTemplate.badge(status, active)));
         }
         if (isPresent(issueDate)) {
             licenceRows.append(CertificateTemplate.row("Issue Date", issueDate));

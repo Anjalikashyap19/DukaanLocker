@@ -11,7 +11,10 @@ public class DrugLicenseVerificationResponse {
     private boolean success;
     private String licenseNumber;
     private String licenseHolderName;
+    private String licenseForm;
     private String kindOfBusiness;
+    private String status;
+    private Boolean licenseActive;
     private String issueDate;
     private String expiryDate;
     private String state;
@@ -68,8 +71,17 @@ public class DrugLicenseVerificationResponse {
     public String getLicenseHolderName() { return licenseHolderName; }
     public void setLicenseHolderName(String licenseHolderName) { this.licenseHolderName = licenseHolderName; }
 
+    public String getLicenseForm() { return licenseForm; }
+    public void setLicenseForm(String licenseForm) { this.licenseForm = licenseForm; }
+
     public String getKindOfBusiness() { return kindOfBusiness; }
     public void setKindOfBusiness(String kindOfBusiness) { this.kindOfBusiness = kindOfBusiness; }
+
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+
+    public Boolean getLicenseActive() { return licenseActive; }
+    public void setLicenseActive(Boolean licenseActive) { this.licenseActive = licenseActive; }
 
     public String getIssueDate() { return issueDate; }
     public void setIssueDate(String issueDate) { this.issueDate = issueDate; }

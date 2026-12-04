@@ -314,6 +314,12 @@ public class FssaiOnboardingService {
         String shopName = FssaiCertificateData.isRealValue(data.getShopName())
                 ? data.getShopName().trim()
                 : "FSSAI Licensed Business";
+        if (shopName != null) {
+            int slash = shopName.indexOf('/');
+            if (slash >= 0) {
+                shopName = shopName.substring(0, slash).trim();
+            }
+        }
 
         Shop shop = new Shop();
         shop.setShopName(shopName);
