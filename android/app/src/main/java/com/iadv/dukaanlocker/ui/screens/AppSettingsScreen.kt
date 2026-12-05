@@ -14,7 +14,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import com.iadv.dukaanlocker.ui.components.CircularBackButton
+import com.iadv.dukaanlocker.ui.components.CurvedSettingsScaffold
+import com.iadv.dukaanlocker.ui.components.SettingsListContentPadding
+import com.iadv.dukaanlocker.ui.components.SettingsListSpacing
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Email
@@ -66,61 +68,8 @@ fun SettingsSectionHeader(title: String, colors: AppColors) {
         fontSize = 13.sp,
         fontWeight = FontWeight.Bold,
         color = colors.primary,
-        letterSpacing = 1.sp,
-        modifier = Modifier.padding(vertical = 4.dp)
+        letterSpacing = 1.sp
     )
-}
-
-/**
- * The single header used by App Settings and everything opened from it.
- *
- * The bar keeps the plain screen background, so it reads as part of the page
- * rather than a separate slab. Separation comes from the shared
- * [topBarShadow] depth cue: a real elevation shadow is cast in black and
- * vanishes on the dark background, so the edge is drawn instead.
- */
-@Composable
-private fun SettingsTopBar(
-    title: String,
-    colors: AppColors,
-    lang: String,
-    onBack: () -> Unit,
-    subtitle: String? = null
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(colors.headerBar)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 68.dp)
-                .padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            CircularBackButton(onClick = onBack)
-            Column(modifier = Modifier.weight(1f).padding(start = 4.dp)) {
-                Text(
-                    title,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (!subtitle.isNullOrBlank()) {
-                    Text(
-                        subtitle,
-                        fontSize = 12.sp,
-                        color = colors.textSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
-    }
 }
 
 @Composable
@@ -694,7 +643,7 @@ private fun ProfileAvatar(name: String, colors: AppColors, size: Dp = 46.dp) {
     Box(
         modifier = Modifier
             .size(size)
-            .background(colors.primary.copy(alpha = 0.12f), CircleShape),
+            .background(Color(0xFFE1E4F5), CircleShape),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -1097,25 +1046,21 @@ fun AppSettingsScreen(
         AppStrings.get(lang, "Verify Mobile Number")
     } else null
 
-    Column(modifier = Modifier.fillMaxSize().background(colors.background)) {
-        SettingsTopBar(
-            title = headerTitle,
-            subtitle = headerSubtitle,
-            lang = lang,
-            colors = colors,
-            onBack = {
-                when {
-                    contactEditMode != null -> contactEditMode = null
-                    showUserProfile -> showUserProfile = false
-                    showChangePassword -> showChangePassword = false
-                    showHelpSupport -> showHelpSupport = false
-                    showAboutApp -> showAboutApp = false
-                    showFeedback -> showFeedback = false
-                    else -> onBack()
-                }
+    CurvedSettingsScaffold(
+        title = headerTitle,
+        subtitle = headerSubtitle,
+        onBack = {
+            when {
+                contactEditMode != null -> contactEditMode = null
+                showUserProfile -> showUserProfile = false
+                showChangePassword -> showChangePassword = false
+                showHelpSupport -> showHelpSupport = false
+                showAboutApp -> showAboutApp = false
+                showFeedback -> showFeedback = false
+                else -> onBack()
             }
-        )
-
+        }
+    ) {
         if (contactEditMode != null) {
             EditContactScreen(
                 colors = colors,
@@ -1173,8 +1118,8 @@ fun AppSettingsScreen(
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                contentPadding = PaddingValues(vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                contentPadding = SettingsListContentPadding,
+                verticalArrangement = Arrangement.spacedBy(SettingsListSpacing)
             ) {
                 item {
                     ProfileEntryCard(
@@ -1198,7 +1143,7 @@ fun AppSettingsScreen(
                         border = BorderStroke(1.dp, colors.border),
                         shape = RoundedCornerShape(14.dp)
                     ) {
-                        Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                        Column {
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
                                 verticalAlignment = Alignment.CenterVertically
@@ -1268,7 +1213,7 @@ fun AppSettingsScreen(
                         border = BorderStroke(1.dp, colors.border),
                         shape = RoundedCornerShape(14.dp)
                     ) {
-                        Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                        Column {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1313,7 +1258,7 @@ fun AppSettingsScreen(
                         border = BorderStroke(1.dp, colors.border),
                         shape = RoundedCornerShape(14.dp)
                     ) {
-                        Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                        Column {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()

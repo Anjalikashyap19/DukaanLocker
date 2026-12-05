@@ -6,12 +6,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -28,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -40,10 +42,13 @@ import com.iadv.dukaanlocker.ToastType
 import com.iadv.dukaanlocker.api.*
 import com.iadv.dukaanlocker.ui.navigation.BottomTab
 import com.iadv.dukaanlocker.ui.navigation.Screen
+import com.iadv.dukaanlocker.ui.navigation.TopBarTone
+import com.iadv.dukaanlocker.ui.navigation.topBarTone
 import com.iadv.dukaanlocker.ui.screens.*
 import com.iadv.dukaanlocker.ui.strings.LocalAppLanguage
 import com.iadv.dukaanlocker.ui.theme.*
 import com.iadv.dukaanlocker.ui.components.ToastOverlay
+import com.iadv.dukaanlocker.ui.components.headerBarOver
 
 @Composable
 fun DukaanLockerApp(
@@ -209,19 +214,40 @@ fun DukaanLockerApp(
         ThemeMode.DARK -> true
     }
 
-    // Status bar strip only (time / battery / network area): pure white in light
-    // mode, the existing dark-blue theme background in dark mode. Toolbar,
-    // screen backgrounds and the navigation bar keep their own colors.
-    val statusBarBg = if (isDarkTheme) BgDark else SurfaceLight
+    // Status bar strip only (time / battery / network area). It takes whatever
+    // colour the current screen paints at its very top, so the strip always
+    // reads as part of that screen instead of a band pasted above it.
+    val appColors = if (isDarkTheme) DarkAppColors else LightAppColors
 
     // Root window background behind the edge-to-edge insets (unchanged behavior).
     val windowBg = if (isDarkTheme) BgDark else Color(0xFFF8FAFC)
 
+    // Each screen declares its tone (see [topBarTone]); this maps the closed set
+    // to colours, so new screens never add a branch here.
+    val statusBarTarget = when (state.currentScreen.topBarTone) {
+        TopBarTone.SolidPrimary -> appColors.primary
+        TopBarTone.PageBackground -> appColors.background
+        TopBarTone.HeaderTint -> headerBarOver(appColors, appColors.background)
+    }
+    // Animate the strip so moving between the landing page and the tinted
+    // screens reads as one continuous surface instead of the colour snapping.
+    val statusBarColor by animateColorAsState(
+        targetValue = statusBarTarget,
+        animationSpec = tween(240, easing = FastOutSlowInEasing),
+        label = "statusBarBg"
+    )
+
+    // The strip is not always pale: the landing screen (Onboarding) has a solid
+    // primary navbar, so its strip is dark and the clock / battery icons must
+    // turn white there. Drive the icon appearance from the strip colour itself
+    // instead of the theme, or those icons end up dark-on-dark.
+    val darkStatusBarIcons = statusBarTarget.luminance() > 0.5f
+
     val activity = context as? Activity
-    LaunchedEffect(isDarkTheme) {
+    LaunchedEffect(isDarkTheme, darkStatusBarIcons) {
         activity?.let { act ->
             val controller = WindowCompat.getInsetsController(act.window, act.window.decorView)
-            controller.isAppearanceLightStatusBars = !isDarkTheme
+            controller.isAppearanceLightStatusBars = darkStatusBarIcons
             controller.isAppearanceLightNavigationBars = !isDarkTheme
         }
     }
@@ -230,7 +256,7 @@ fun DukaanLockerApp(
         DukaanLockerTheme(darkTheme = isDarkTheme) {
             Surface(modifier = Modifier.fillMaxSize(), color = windowBg) {
                 Column(modifier = Modifier.fillMaxSize()) {
-                    Box(modifier = Modifier.fillMaxWidth().statusBarsPadding().background(statusBarBg))
+                    Box(modifier = Modifier.fillMaxWidth().background(statusBarColor).statusBarsPadding())
 
                     Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                         if (state.isAppUnlocked) {
@@ -333,16 +359,7 @@ BackHandler(
                             targetState = state.currentScreen to state.navigationHistory.size,
                             modifier = Modifier.fillMaxSize(),
                             transitionSpec = {
-                                val forward = targetState.second >= initialState.second
-                                val enter = slideInHorizontally(
-                                    animationSpec = tween(220, easing = FastOutSlowInEasing)
-                                ) { width -> if (forward) width / 14 else -width / 14 } + fadeIn(
-                                    animationSpec = tween(220, easing = FastOutSlowInEasing)
-                                )
-                                val exit = fadeOut(
-                                    animationSpec = tween(120, easing = FastOutLinearInEasing)
-                                )
-                                enter togetherWith exit
+                                screenTransition()
                             },
                             label = "screenTransition"
                         ) { (screen, _) ->
@@ -1063,6 +1080,29 @@ private fun BottomTab.position(): Int = when (this) {
 }
 
 /**
+ * The screen push transition: the new screen travels a full height up from the
+ * bottom and covers the old one, which stays put underneath. Only a single
+ * layer is animated, so the swap holds its frame rate on a full-screen list.
+ */
+private fun screenTransition(): ContentTransform {
+    val enter = slideInVertically(
+        animationSpec = tween(280, easing = FastOutSlowInEasing)
+    ) { height -> height }
+    return (enter togetherWith ExitTransition.None).apply { targetContentZIndex = 1f }
+}
+
+/**
+ * Bottom-nav tabs keep their sideways slide: the incoming tab comes in from the
+ * side it sits on, so Home → Docs reads as moving right and back as left.
+ */
+private fun tabTransition(forward: Boolean): ContentTransform {
+    val enter = slideInHorizontally(
+        animationSpec = tween(280, easing = FastOutSlowInEasing)
+    ) { width -> if (forward) width else -width }
+    return (enter togetherWith ExitTransition.None).apply { targetContentZIndex = 1f }
+}
+
+/**
  * Cross-fades the bottom-nav tab content and slides the incoming tab in from
  * the side it sits on, so Home → Docs reads as moving right and back as left.
  */
@@ -1074,13 +1114,7 @@ private fun TabContentHost(
     AnimatedContent(
         targetState = tab,
         transitionSpec = {
-            val forward = targetState.position() >= initialState.position()
-            val enter = slideInHorizontally(
-                animationSpec = tween(220, easing = FastOutSlowInEasing)
-            ) { width -> if (forward) width / 12 else -width / 12 } + fadeIn(
-                animationSpec = tween(180)
-            )
-            enter togetherWith fadeOut(animationSpec = tween(140, easing = FastOutLinearInEasing))
+            tabTransition(forward = targetState.position() >= initialState.position())
         },
         label = "bottomTabTransition"
     ) { current ->

@@ -215,7 +215,7 @@ fun DocTypeSection(
                     Image(
                         painter = painterResource(id = logo),
                         contentDescription = null,
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size((34 * docLogoScale(docType)).dp),
                         contentScale = ContentScale.Fit
                     )
                 } else {
@@ -223,7 +223,7 @@ fun DocTypeSection(
                         Icons.Default.Description,
                         contentDescription = null,
                         tint = if (isTargetMissing) colors.error else colors.primary,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(34.dp)
                     )
                 }
                 Spacer(modifier = Modifier.width(12.dp))

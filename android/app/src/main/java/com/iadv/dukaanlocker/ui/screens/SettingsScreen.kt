@@ -11,7 +11,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import com.iadv.dukaanlocker.ui.components.SkeletonSettingsCard
 import com.iadv.dukaanlocker.ui.components.SkeletonText
 import androidx.compose.material.icons.Icons
-import com.iadv.dukaanlocker.ui.components.CircularBackButton
+import com.iadv.dukaanlocker.ui.components.CurvedSettingsScaffold
+import com.iadv.dukaanlocker.ui.components.SettingsListContentPadding
+import com.iadv.dukaanlocker.ui.components.SettingsListSpacing
 import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Logout
@@ -52,27 +54,15 @@ fun SettingsScreen(
     var showLogoutDialog by remember { mutableStateOf(false) }
     var showThemeDialog by remember { mutableStateOf(false) }
 
-    Column(modifier = Modifier.fillMaxSize().background(colors.background)) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = colors.headerBar,
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                CircularBackButton(onClick = onBack)
-                Column(modifier = Modifier.weight(1f).padding(start = 4.dp, end = 12.dp)) {
-                    Text(AppStrings.get(lang, "Settings"), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
-                    Text(AppStrings.get(lang, "Account & preferences"), fontSize = 12.sp, color = colors.textSecondary)
-                }
-            }
-        }
-
+    CurvedSettingsScaffold(
+        title = AppStrings.get(lang, "Settings"),
+        subtitle = AppStrings.get(lang, "Account & preferences"),
+        onBack = onBack
+    ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = SettingsListContentPadding,
+            verticalArrangement = Arrangement.spacedBy(SettingsListSpacing)
         ) {
             item {
                 // ── Signed-in account: identity + DL ID (Dukaan Locker ID) ──
@@ -184,7 +174,7 @@ fun SettingsScreen(
                     border = BorderStroke(1.dp, colors.border),
                     shape = RoundedCornerShape(14.dp)
                 ) {
-                    Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                    Column {
                         TextButton(
                             onClick = onOpenAppSettings,
                             modifier = Modifier.fillMaxWidth()
@@ -219,7 +209,7 @@ fun SettingsScreen(
                     border = BorderStroke(1.dp, colors.border),
                     shape = RoundedCornerShape(14.dp)
                 ) {
-                    Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                    Column {
                         TextButton(
                             onClick = { showThemeDialog = true },
                             modifier = Modifier.fillMaxWidth()
@@ -267,7 +257,6 @@ fun SettingsScreen(
                 }
             }
 
-            item { Spacer(modifier = Modifier.height(24.dp)) }
         }
     }
 
@@ -282,7 +271,7 @@ fun SettingsScreen(
             onDismiss = { showThemeDialog = false }
         )
     }
-
+    
     // Logout Confirmation Dialog
     if (showLogoutDialog) {
         AlertDialog(

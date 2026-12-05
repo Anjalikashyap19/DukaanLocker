@@ -84,11 +84,35 @@ fun docLogoRes(type: String): Int? {
         t.contains("DRUG") -> R.drawable.drug
         t.contains("PAN") -> R.drawable.pan
         t.contains("AADHAAR") || t.contains("AADHAR") -> R.drawable.aadhaar
+        // Specific matches that would otherwise be swallowed by TRADE/SHOP below.
+        t.contains("TRADEMARK") -> R.drawable.trademark
+        t.contains("INSURANCE") -> R.drawable.shop_insurance
         t.contains("TRADE") -> R.drawable.trade_license
         t.contains("SHOP") -> R.drawable.shop_esta
         t.contains("FIRE") -> R.drawable.fire_noc
+        t.contains("POLLUTION") -> R.drawable.pollution_noc
+        t.contains("LABOUR") -> R.drawable.labour_license
+        t.contains("SEED") || t.contains("FERTILIZER") -> R.drawable.seed_fertilizer
+        t.contains("BIS") || t.contains("ISI_MARK") -> R.drawable.bis_isi
+        t.contains("WATER_TESTING") -> R.drawable.water_testing
+        t.contains("IEC") -> R.drawable.iec
+        t.contains("LEGAL_METROLOGY") -> R.drawable.legal_metrology
+        t.contains("PSARA") -> R.drawable.psara
+        t.contains("PROFESSIONAL_TAX") -> R.drawable.professional_tax
+        t.contains("PROPERTY_TAX") -> R.drawable.property_tax
+        t.contains("CUSTOM") -> R.drawable.custom
         else -> null
     }
+}
+
+// Some official logos are full-bleed circles while most ship with padding, so
+// they read smaller inside the circular tile. Boost those a little so every
+// logo looks optically the same size.
+fun docLogoScale(type: String): Float {
+    val t = type.uppercase()
+    // GST's mark is a wide wordmark, so it needs to grow to optically match the
+    // square logos around it.
+    return if (t.contains("POLLUTION") || t.contains("GST")) 1.12f else 1f
 }
 
 // Server sends expiry as ISO LocalDateTime (e.g. "2026-01-02T00:00:00") or
@@ -183,7 +207,7 @@ fun DocumentCard(
                             Image(
                                 painter = painterResource(id = logo),
                                 contentDescription = null,
-                                modifier = Modifier.size(32.dp),
+                                modifier = Modifier.size((32 * docLogoScale(doc.type)).dp),
                                 contentScale = ContentScale.Fit
                             )
                         } else {
@@ -432,7 +456,7 @@ private fun DocumentActionsSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = colors.cardBg,
+        containerColor = androidx.compose.ui.graphics.Color(0xFFE6EDF2),
         contentColor = colors.textPrimary,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         dragHandle = { BottomSheetDefaults.DragHandle(color = colors.border) }

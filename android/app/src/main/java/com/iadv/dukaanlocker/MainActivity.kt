@@ -244,6 +244,15 @@ class MainActivity : FragmentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        // The app paints its own status-bar strip in Compose. A transparent system
+        // bar (and no OEM contrast scrim on top of it) keeps that strip exactly
+        // the colour the screen behind it uses.
+        @Suppress("DEPRECATION")
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isStatusBarContrastEnforced = false
+        }
         
         createNotificationChannel()
         capturePendingRoute(intent)

@@ -117,7 +117,7 @@ private fun requiredDocsFor(category: String?): List<CategoryDoc> =
     if (category.isNullOrBlank()) CORE_DOCS
     else requiredDocsByCategory[category] ?: CORE_DOCS
 
-// ── Category Documents screen (design reference: WhatsApp screenshot) ─────────
+// ── Category Documents screen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -153,10 +153,16 @@ fun CategoryDocumentsScreen(
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                modifier = Modifier.weight(1f),
+                // Slightly shorter than the Material default (56dp) so the
+                // search row sits tighter under the status bar. The default
+                // 16dp vertical content padding still applies, so the text
+                // line height is kept short enough (18dp) to fit 52 - 32dp
+                // and the placeholder is never clipped.
+                modifier = Modifier.weight(1f).height(52.dp),
                 singleLine = true,
                 shape = RoundedCornerShape(20.dp),
-                placeholder = { Text(text = "Search for documents") },
+                textStyle = LocalTextStyle.current.copy(fontSize = 14.sp, lineHeight = 18.sp),
+                placeholder = { Text(text = "Search for documents", fontSize = 14.sp, lineHeight = 18.sp) },
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Default.Search,
@@ -268,17 +274,18 @@ fun CategoryDocumentsScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(44.dp)
+                                .size(46.dp)
                                 .clip(CircleShape)
                                 .background(doc.accent.copy(alpha = 0.10f))
                                 .border(1.dp, doc.accent.copy(alpha = 0.25f), CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
-                            if (doc.logoRes != null) {
+                            val logo = doc.logoRes ?: docLogoRes(doc.type)
+                            if (logo != null) {
                                 Image(
-                                    painter = painterResource(id = doc.logoRes),
+                                    painter = painterResource(id = logo),
                                     contentDescription = null,
-                                    modifier = Modifier.size(40.dp),
+                                    modifier = Modifier.size((40 * docLogoScale(doc.type)).dp),
                                     contentScale = ContentScale.Fit
                                 )
                             } else {
@@ -286,7 +293,7 @@ fun CategoryDocumentsScreen(
                                     imageVector = doc.icon,
                                     contentDescription = null,
                                     tint = doc.accent,
-                                    // 90% of the 44dp tile, matching the home cards.
+                                    // 87% of the 46dp tile, matching the home cards.
                                     modifier = Modifier.size(40.dp)
                                 )
                             }

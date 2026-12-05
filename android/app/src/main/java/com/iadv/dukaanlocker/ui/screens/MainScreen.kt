@@ -81,7 +81,7 @@ private data class DocType(
 private val docTypes = listOf(
     DocType("MSME Registration", R.drawable.msme, Icons.Default.Business, Color(0xFF3F51B5)),
     DocType("FSSAI License", R.drawable.fssai, Icons.Default.Verified, Color(0xFFE91E63)),
-    DocType("GST Certificate", R.drawable.gst, Icons.Default.Receipt, Color(0xFF2563EB), iconSize = 76.dp),
+    DocType("GST Certificate", R.drawable.gst, Icons.Default.Receipt, Color(0xFF2563EB), iconSize = 60.dp),
     DocType("Drug License", R.drawable.drug, Icons.Default.Medication, Color(0xFF2196F3)),
     DocType("PAN Card", R.drawable.pan, Icons.Default.CreditCard, Color(0xFFF59E0B)),
     DocType("Aadhaar Card", R.drawable.aadhaar, Icons.Default.Person, Color(0xFF0F766E)),
@@ -460,9 +460,9 @@ private fun DocumentsCarousel(lang: String, colors: AppColors) {
                             .background(docPastelColors.getOrElse(idx) { Color(0xFFF1F5F9) }),
                         contentAlignment = Alignment.Center
                     ) {
-                        // Slightly larger than before so official logos have a
-                        // bit more breathing room inside the pastel circle.
-                        val carouselDocIconSize = doc.iconSize ?: 68.dp
+                        // Logos sit inside the pastel circle with a little
+                        // breathing room rather than filling it edge to edge.
+                        val carouselDocIconSize = doc.iconSize ?: 54.dp
 
                         if (doc.logoRes != null) {
                             Image(

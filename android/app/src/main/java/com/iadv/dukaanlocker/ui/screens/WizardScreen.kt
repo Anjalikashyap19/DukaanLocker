@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import com.iadv.dukaanlocker.WizardAnswers
 import com.iadv.dukaanlocker.ui.strings.AppStrings
 import com.iadv.dukaanlocker.ui.strings.LocalAppLanguage
+import com.iadv.dukaanlocker.ui.components.headerTintFade
 import com.iadv.dukaanlocker.ui.theme.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -96,6 +97,7 @@ fun WizardScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
+            .headerTintFade(colors)
             .statusBarsPadding()
     ) {
         // Progress Bar

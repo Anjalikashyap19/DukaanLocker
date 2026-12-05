@@ -24,6 +24,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import com.iadv.dukaanlocker.ui.components.CircularBackButton
+import com.iadv.dukaanlocker.ui.components.headerTintFade
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
@@ -174,6 +175,7 @@ fun LoginScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
+            .headerTintFade(colors)
             .navigationBarsPadding()
             .imePadding(),
     ) {
