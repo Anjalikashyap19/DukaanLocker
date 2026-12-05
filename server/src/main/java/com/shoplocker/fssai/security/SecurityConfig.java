@@ -90,7 +90,11 @@ public class SecurityConfig {
                             "/api/udyam/init",
                             "/api/udyam/captcha/**",
                             "/api/udyam/verify",
-                            "/api/location/**"
+                            "/api/location/**",
+                            "/api/account-setup/**",
+                            "/setup",
+                            "/setup.html",
+                            "/tracker-start"
                     ));
                     // Swagger UI / OpenAPI, H2 console and actuator are ONLY exposed
                     // when app.security.expose-devtools=true (default false). Even with
@@ -153,6 +157,8 @@ public class SecurityConfig {
         CorsConfiguration config = new CorsConfiguration();
         List<String> origins = new ArrayList<>();
         origins.add(externalUrl);
+        origins.add("https://dukaanlocker.in");
+        origins.add("https://www.dukaanlocker.in");
         // Only include localhost in non-production (when external URL is not a production domain)
         if (!externalUrl.contains("dukaanlocker.com") && !externalUrl.contains("iadv.cloud")) {
             origins.add("http://localhost:8082");

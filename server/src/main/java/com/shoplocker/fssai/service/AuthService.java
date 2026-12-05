@@ -11,6 +11,7 @@ import com.shoplocker.fssai.dto.ManagerCodeLoginRequest;
 import com.shoplocker.fssai.dto.MessageResponse;
 import com.shoplocker.fssai.dto.MobileHintRequest;
 import com.shoplocker.fssai.dto.MobileHintResponse;
+import com.shoplocker.fssai.dto.MobileLoginRequest;
 import com.shoplocker.fssai.dto.MsmeAuthResponse;
 import com.shoplocker.fssai.dto.MsmeOtpRequest;
 import com.shoplocker.fssai.dto.MsmeOtpResponse;
@@ -237,45 +238,51 @@ public class AuthService {
 
     public AuthResponse login(LoginRequest request) {
         String email = normalizeEmail(request.getEmailId());
-
-        try {
-            authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(email, request.getPassword()));
-        } catch (BadCredentialsException bce) {
-            log.info("Login failed (bad credentials) for {}", maskEmail(email));
-            throw new FssaiException(
-                    "Invalid email or password",
-                    FailureCode.INVALID_CREDENTIALS);
-        } catch (DisabledException de) {
-            log.info("Login failed (disabled) for {}", maskEmail(email));
-            throw new FssaiException(
-                    "This account has been disabled. Please contact support.",
-                    FailureCode.DISABLED_USER);
-        } catch (AuthenticationException ae) {
-            // Catch-all so we never leak internal Spring Security messages.
-            log.info("Login failed ({} ) for {}", ae.getClass().getSimpleName(), maskEmail(email));
-            throw new FssaiException(
-                    "Invalid email or password",
-                    FailureCode.INVALID_CREDENTIALS);
-        }
+        String password = request.getPassword();
 
         User user = userRepository.findByEmailId(email)
-                .orElseThrow(() -> {
-                    // Should be unreachable — authenticate() succeeded so the user must exist.
-                    log.warn("Authenticated principal {} not found in DB post-authenticate", maskEmail(email));
-                    return new FssaiException(
-                            "Invalid email or password",
-                            FailureCode.INVALID_CREDENTIALS);
-                });
+                .orElseThrow(() -> new FssaiException("Invalid email or password", FailureCode.INVALID_CREDENTIALS));
 
-        // MSME-registered users are not permitted to log in with email + password.
-        // They must authenticate via their Udyam number + OTP flow instead.
+        if (!user.isEnabled()) {
+            throw new FssaiException("Account disabled", FailureCode.DISABLED_USER);
+        }
+        if (!user.isPasswordChanged()) {
+            throw new FssaiException("Account not set up. Please complete registration via setup URL.", FailureCode.ACCOUNT_NOT_SETUP);
+        }
         if (user.isMsmeUser()) {
-            log.info("Login rejected: MSME user {} attempted email+password login", maskEmail(email));
-            throw new FssaiException(
-                    "MSME-registered accounts cannot log in with email and password. " +
-                    "Please sign in with your Udyam (MSME) number and OTP.",
-                    FailureCode.MSME_LOGIN_NOT_ALLOWED);
+            throw new FssaiException("MSME-registered accounts cannot log in with email and password. Use Udyam OTP.", FailureCode.MSME_LOGIN_NOT_ALLOWED);
+        }
+        if (!passwordEncoder.matches(password, user.getPassword())) {
+            log.info("Login failed (bad credentials) for {}", maskEmail(email));
+            throw new FssaiException("Invalid email or password", FailureCode.INVALID_CREDENTIALS);
+        }
+
+        refreshLastActive(user);
+        String token = jwtService.generateToken(user);
+        createLoginNotifications(user);
+        return authResponse(user, token);
+    }
+
+    public AuthResponse loginByMobile(MobileLoginRequest request) {
+        String mobile = request.mobileNumber();
+        String password = request.password();
+
+        User user = userRepository.findByMobileNumber(mobile)
+                .orElseThrow(() -> new FssaiException("User not found", FailureCode.USER_NOT_FOUND));
+
+        if (!user.isEnabled()) {
+            throw new FssaiException("Account disabled", FailureCode.DISABLED_USER);
+        }
+        if (!user.isPasswordChanged()) {
+            throw new FssaiException("Account not set up. Please complete registration via setup URL.", FailureCode.ACCOUNT_NOT_SETUP);
+        }
+        if (user.isMsmeUser()) {
+            throw new FssaiException("MSME-registered accounts cannot log in with mobile and password. Use Udyam OTP.", FailureCode.MSME_LOGIN_NOT_ALLOWED);
+        }
+
+        if (!passwordEncoder.matches(password, user.getPassword())) {
+            log.info("Mobile login failed (bad credentials) for {}", maskMobile(mobile));
+            throw new FssaiException("Invalid mobile or password", FailureCode.INVALID_CREDENTIALS);
         }
 
         refreshLastActive(user);

@@ -9,6 +9,7 @@ import com.shoplocker.fssai.dto.ManagerCodeLoginRequest;
 import com.shoplocker.fssai.dto.MessageResponse;
 import com.shoplocker.fssai.dto.MobileHintRequest;
 import com.shoplocker.fssai.dto.MobileHintResponse;
+import com.shoplocker.fssai.dto.MobileLoginRequest;
 import com.shoplocker.fssai.dto.MsmeAuthResponse;
 import com.shoplocker.fssai.dto.MsmeOtpRequest;
 import com.shoplocker.fssai.dto.MsmeOtpVerifyRequest;
@@ -74,6 +75,13 @@ public class AuthController {
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
         AuthResponse response = authService.login(request);
         return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "Login with mobile number and password")
+    @SecurityRequirements
+    @PostMapping("/login-by-mobile")
+    public ResponseEntity<AuthResponse> loginByMobile(@Valid @RequestBody MobileLoginRequest request) {
+        return ResponseEntity.ok(authService.loginByMobile(request));
     }
 
     @Operation(

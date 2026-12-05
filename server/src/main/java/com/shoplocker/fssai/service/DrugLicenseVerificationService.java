@@ -215,7 +215,7 @@ public class DrugLicenseVerificationService {
     private String executeGet(String url, String licenseNumber) {
         RequestConfig config = RequestConfig.custom()
                 .setConnectTimeout(Timeout.ofSeconds(10))
-                .setResponseTimeout(Timeout.ofSeconds(20))
+                .setResponseTimeout(Timeout.ofSeconds(45))
                 .setConnectionRequestTimeout(Timeout.ofSeconds(10))
                 .build();
 

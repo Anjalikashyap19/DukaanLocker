@@ -418,7 +418,8 @@ data class MobileLoginSetPasswordRequest(
     @SerializedName("mobileNumber") val mobileNumber: String,
     @SerializedName("otp") val otp: String,
     @SerializedName("password") val password: String,
-    @SerializedName("confirmPassword") val confirmPassword: String
+    @SerializedName("confirmPassword") val confirmPassword: String,
+    @SerializedName("setupUrl") val setupUrl: String? = null
 )
 
 /** Step 2 response: JWT on success so the user lands straight in the app. */

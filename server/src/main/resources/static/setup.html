@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DukaanLocker - Account Setup</title>
+  <style>
+    body{font-family:Arial,sans-serif;background:#f6f8fb;margin:0;padding:24px;color:#1f2937}
+    .card{max-width:480px;margin:24px auto;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:24px}
+    h1{margin:0 0 8px;font-size:24px;color:#1b3a6b} p{margin:0 0 16px;color:#4b5563}
+    label{display:block;margin:12px 0 6px;font-weight:600;font-size:14px}
+    input{width:100%;box-sizing:border-box;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px}
+    button{width:100%;margin-top:16px;padding:12px;border:0;border-radius:8px;background:#1b3a6b;color:#fff;font-weight:700;font-size:14px;cursor:pointer}
+    button.secondary{background:#eef2f7;color:#1b3a6b;border:1px solid #cbd5e1}
+    button:disabled{opacity:.6;cursor:not-allowed}
+    .msg{margin-top:12px;font-size:14px}.err{color:#b91c1c}.ok{color:#166534}
+    .row{display:flex;gap:8px}.row button{width:auto;flex:1}
+    .muted{font-size:13px;color:#6b7280;margin-top:8px}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>DukaanLocker</h1>
+    <p id="subtitle">Complete your account setup.</p>
+    <div id="status" class="msg"></div>
+
+    <div id="form" style="display:none">
+      <div id="stepMobile">
+        <label>Mobile number</label>
+        <input id="mobile" maxlength="10" placeholder="10-digit mobile number" inputmode="numeric">
+        <div id="otpArea" style="display:none">
+          <label>OTP</label>
+          <input id="otp" maxlength="6" placeholder="Enter OTP" inputmode="numeric">
+        </div>
+        <div class="row">
+          <button id="sendOtpBtn" onclick="sendOtp()">Send OTP</button>
+          <button id="verifyOtpBtn" class="secondary" style="display:none" onclick="verifyOtp()">Verify OTP</button>
+        </div>
+      </div>
+
+      <div id="stepPassword" style="display:none">
+        <p class="ok" id="verifiedMsg">Mobile number verified.</p>
+        <label>Set password</label>
+        <input id="password" type="password" placeholder="Minimum 8 characters">
+        <label>Confirm password</label>
+        <input id="confirmPassword" type="password" placeholder="Re-enter password">
+        <button id="completeBtn" onclick="completeSetup()">Set password & complete setup</button>
+      </div>
+
+      <div id="formMsg" class="msg"></div>
+    </div>
+  </div>
+<script>
+const token = new URLSearchParams(location.search).get('t') || '';
+const statusEl = document.getElementById('status');
+const form = document.getElementById('form');
+const formMsg = document.getElementById('formMsg');
+let verifiedMobile = '';
+function setMsg(el, msg, ok){ el.textContent = msg || ''; el.className = 'msg ' + (ok ? 'ok' : 'err'); }
+
+async function init(){
+  if(!token){ setMsg(statusEl, 'Invalid setup link.', false); return; }
+  try {
+    const r = await fetch('/api/account-setup/resolve?t=' + encodeURIComponent(token));
+    const d = await r.json().catch(()=>({}));
+    if(d.state === 'READY'){ statusEl.textContent=''; form.style.display='block'; }
+    else if(d.state === 'ALREADY_SETUP'){ setMsg(statusEl, 'This account is already set up. Please log in from the app.', true); }
+    else { setMsg(statusEl, d.message || 'This setup link is invalid or expired.', false); }
+  } catch(e) {
+    setMsg(statusEl, 'Could not load setup link. Please refresh.', false);
+  }
+}
+
+async function sendOtp(){
+  const mobile = document.getElementById('mobile').value.trim();
+  setMsg(formMsg,'',true);
+  const btn = document.getElementById('sendOtpBtn'); btn.disabled=true;
+  try{
+    const r = await fetch('/api/account-setup/send-otp', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({token, mobileNumber: mobile})});
+    const d = await r.json().catch(()=>null);
+    if(r.ok){
+      document.getElementById('otpArea').style.display='block';
+      document.getElementById('verifyOtpBtn').style.display='inline-block';
+      document.getElementById('sendOtpBtn').textContent='Resend OTP';
+      setMsg(formMsg, (d && d.message) || 'OTP sent.', true);
+    } else {
+      setMsg(formMsg, (d && (d.message || d.error)) || ('Could not send OTP (HTTP ' + r.status + ')'), false);
+    }
+  } catch(e) {
+    setMsg(formMsg, 'Could not send OTP: ' + (e && e.message ? e.message : 'network error'), false);
+  } finally { btn.disabled=false; }
+}
+
+async function verifyOtp(){
+  const mobile = document.getElementById('mobile').value.trim();
+  const otp = document.getElementById('otp').value.trim();
+  setMsg(formMsg,'',true);
+  const btn = document.getElementById('verifyOtpBtn'); btn.disabled=true;
+  try{
+    const r = await fetch('/api/account-setup/verify-otp', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({token, mobileNumber: mobile, otp})});
+    const d = await r.json().catch(()=>({}));
+    if(r.ok){
+      verifiedMobile = mobile;
+      document.getElementById('stepMobile').style.display='none';
+      document.getElementById('stepPassword').style.display='block';
+      document.getElementById('verifiedMsg').textContent = (d && d.message) || 'Mobile number verified.';
+      setMsg(formMsg,'',true);
+    } else {
+      setMsg(formMsg, (d && (d.message || d.error)) || ('OTP verification failed (HTTP ' + r.status + ')'), false);
+    }
+  } catch(e) {
+    setMsg(formMsg, 'Could not verify OTP: ' + (e && e.message ? e.message : 'network error'), false);
+  } finally { btn.disabled=false; }
+}
+
+async function completeSetup(){
+  const mobile = verifiedMobile || document.getElementById('mobile').value.trim();
+  const otp = document.getElementById('otp').value.trim();
+  const password = document.getElementById('password').value;
+  const confirmPassword = document.getElementById('confirmPassword').value;
+  setMsg(formMsg,'',true);
+  const btn = document.getElementById('completeBtn'); btn.disabled=true;
+  try{
+    const r = await fetch('/api/account-setup/complete', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({token, mobileNumber: mobile, otp, password, confirmPassword})});
+    const d = await r.json().catch(()=>({}));
+    if(r.ok){ form.style.display='none'; setMsg(statusEl, (d && d.message) || 'Account setup completed. You can now log in from the app.', true); }
+    else { setMsg(formMsg, (d && (d.message || d.error)) || 'Could not complete setup.', false); }
+  } catch(e) {
+    setMsg(formMsg, 'Could not complete setup: ' + (e && e.message ? e.message : 'network error'), false);
+  } finally { btn.disabled=false; }
+}
+init();
+</script>
+</body>
+</html>

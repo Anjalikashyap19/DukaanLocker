@@ -1,9 +1,12 @@
 package com.shoplocker.fssai.controller;
 
+import com.shoplocker.fssai.dto.MobileLoginRequest;
+import com.shoplocker.fssai.dto.AuthResponse;
 import com.shoplocker.fssai.dto.MobileLoginSendOtpRequest;
 import com.shoplocker.fssai.dto.MobileLoginSendOtpResponse;
 import com.shoplocker.fssai.dto.MobileLoginSetPasswordRequest;
 import com.shoplocker.fssai.dto.MobileLoginSetPasswordResponse;
+import com.shoplocker.fssai.service.AuthService;
 import com.shoplocker.fssai.service.MobileLoginService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -29,9 +32,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class MobileLoginController {
 
     private final MobileLoginService mobileLoginService;
+    private final AuthService authService;
 
-    public MobileLoginController(MobileLoginService mobileLoginService) {
+    public MobileLoginController(MobileLoginService mobileLoginService, AuthService authService) {
         this.mobileLoginService = mobileLoginService;
+        this.authService = authService;
     }
 
     /**
@@ -44,15 +49,15 @@ public class MobileLoginController {
         return ResponseEntity.ok(mobileLoginService.sendOtp(request.mobileNumber()));
     }
 
+
+
     /**
-     * Step 2: verify the OTP and set a new password. Marks the account's
-     * password as changed and issues a JWT on success.
+     * Standard login for existing users using mobile number and password.
      */
-    @PostMapping("/verify-and-set-password")
-    public ResponseEntity<MobileLoginSetPasswordResponse> verifyAndSetPassword(
-            @Valid @RequestBody MobileLoginSetPasswordRequest request) {
-        return ResponseEntity.ok(
-                mobileLoginService.verifyAndSetPassword(
-                        request.mobileNumber(), request.otp(), request.password(), request.confirmPassword()));
+    @PostMapping("/login")
+    public ResponseEntity<AuthResponse> loginByMobile(@Valid @RequestBody MobileLoginRequest request) {
+        return ResponseEntity.ok(authService.loginByMobile(request));
     }
+
+
 }

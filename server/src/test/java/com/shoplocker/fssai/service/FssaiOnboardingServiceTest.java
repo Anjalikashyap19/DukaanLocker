@@ -36,7 +36,7 @@ class FssaiOnboardingServiceTest {
     void placeholderEmail() {
         UserRepository users = mock(UserRepository.class);
         FssaiOnboardingService service = new FssaiOnboardingService(null, users, null, null,
-                null, null, null, null, null, null);
+                null, null, null, null, null, null, null);
 
         assertThat(service.generatePlaceholderEmail("SUMAN P S")).isEqualTo("suman@gmail.com");
 
@@ -50,7 +50,7 @@ class FssaiOnboardingServiceTest {
     void placeholderMobile() {
         UserRepository users = mock(UserRepository.class);
         FssaiOnboardingService service = new FssaiOnboardingService(null, users, null, null,
-                null, null, null, null, null, null);
+                null, null, null, null, null, null, null);
 
         String mobile = service.generatePlaceholderMobile();
         assertThat(mobile).matches("^[6-9]\\d{9}$");
@@ -70,7 +70,7 @@ class FssaiOnboardingServiceTest {
         server.start();
         try {
             FssaiOnboardingService service = new FssaiOnboardingService(null, null, null, null,
-                    null, null, null, null, null, null);
+                    null, null, null, null, null, null, null);
             ReflectionTestUtils.setField(service, "contactLookupUrl",
                     "http://localhost:" + server.getAddress().getPort() + "/?lic_num=");
 

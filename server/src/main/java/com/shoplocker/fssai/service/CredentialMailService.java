@@ -22,12 +22,12 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.web.util.HtmlUtils;
 /**
- * Emails the credentials of an auto-onboarded owner.
+ * Emails a one-time account-setup link to an auto-onboarded owner.
  *
  * <p>Runs after the account transaction commits. When SMTP is not configured
  * ({@code spring.mail.*} unset, so Spring creates no {@link JavaMailSender})
  * the mail is skipped with a warning and the job detail records it — the
- * account itself stays valid.</p>
+ * account itself stays valid and the tracker link can still be used.</p>
  */
 @Service
 public class CredentialMailService {
@@ -36,7 +36,6 @@ public class CredentialMailService {
 
     private final ObjectProvider<JavaMailSender> mailSenderProvider;
     private final OnboardingJobRepository jobRepository;
-    private final WhatsAppService whatsAppService;
 
     @Value("${spring.mail.host:}")
     private String mailHost;
@@ -48,42 +47,24 @@ public class CredentialMailService {
     private String playStoreUrl;
 
     public CredentialMailService(ObjectProvider<JavaMailSender> mailSenderProvider,
-                                 OnboardingJobRepository jobRepository,
-                                 WhatsAppService whatsAppService) {
+                                 OnboardingJobRepository jobRepository) {
         this.mailSenderProvider = mailSenderProvider;
         this.jobRepository = jobRepository;
-        this.whatsAppService = whatsAppService;
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onAccountCreated(AccountCredentialsEvent event) {
-        // No email address at all — nothing to email.
-        if (event.emailId() == null || event.emailId().isBlank()) {
-            // If we have a real mobile (not generated), try WhatsApp instead.
-            if (event.emailPending() && !event.mobilePending()
-                    && event.mobileNumber() != null && !event.mobileNumber().isBlank()) {
-                sendWhatsApp(event);
-            } else {
-                log.info("Onboarding mail skipped for user {} (job {}): no email and no real mobile",
-                        event.userId(), event.jobId());
-                annotate(event.jobId(), "credentials NOT sent (no email, no real mobile)");
-            }
-            return;
-        }
-
-        // Both email and mobile were generated — no real contact to reach.
-        if (event.emailPending() && event.mobilePending()) {
-            log.info("Onboarding mail skipped for user {} (job {}): generated contact details",
+        if (event.emailId() == null || event.emailId().isBlank() || event.emailPending()) {
+            log.info("Setup mail skipped for user {} (job {}): no real email",
                     event.userId(), event.jobId());
-            annotate(event.jobId(), "credentials NOT sent (generated contact details)");
+            annotate(event.jobId(), "setup link NOT sent (no real email)");
             return;
         }
 
-        // Real email exists — send email normally.
         JavaMailSender sender = mailSenderProvider.getIfAvailable();
         if (sender == null || mailHost == null || mailHost.isBlank()) {
-            log.warn("Onboarding mail skipped for {}: spring.mail.host is not configured", event.emailId());
-            annotate(event.jobId(), "credentials NOT emailed (SMTP not configured)");
+            log.warn("Setup mail skipped for {}: spring.mail.host is not configured", event.emailId());
+            annotate(event.jobId(), "setup link NOT emailed (SMTP not configured)");
             return;
         }
         try {
@@ -92,33 +73,14 @@ public class CredentialMailService {
             if (fromAddress != null && !fromAddress.isBlank()) {
                 message.setFrom(new InternetAddress(fromAddress));
             }
-            message.setSubject("Your DukaanLocker account is ready", "UTF-8");
+            message.setSubject("Complete your DukaanLocker account setup", "UTF-8");
             message.setContent(buildContent(event));
             sender.send(message);
-            log.info("Onboarding credentials emailed to user {} (job {})", event.userId(), event.jobId());
-            annotate(event.jobId(), "credentials emailed");
+            log.info("Account setup link emailed to user {} (job {})", event.userId(), event.jobId());
+            annotate(event.jobId(), "setup link emailed");
         } catch (Exception e) {
-            log.error("Onboarding credentials email failed for user {}: {}", event.userId(), e.getMessage());
-            annotate(event.jobId(), "credentials email failed: " + e.getMessage());
-        }
-    }
-
-    /**
-     * Sends the WhatsApp template when the account has a real mobile number
-     * (from the licence lookup API) but no real email on the certificate.
-     */
-    private void sendWhatsApp(AccountCredentialsEvent event) {
-        var job = jobRepository.findById(event.jobId()).orElse(null);
-        if (job != null && job.isWhatsappSent()) {
-            log.info("WhatsApp already sent for job {}", event.jobId());
-            return;
-        }
-        boolean sent = whatsAppService.sendTemplate(
-                event.jobId(), event.mobileNumber(), event.ownerName(), event.shopName(),
-                event.emailId());
-        if (sent && job != null) {
-            job.setWhatsappSent(true);
-            jobRepository.save(job);
+            log.error("Account setup email failed for user {}: {}", event.userId(), e.getMessage());
+            annotate(event.jobId(), "setup email failed: " + e.getMessage());
         }
     }
 
@@ -215,10 +177,9 @@ public class CredentialMailService {
                 + "Your account for " + shop + " has been created from the FSSAI licence on your "
                 + "certificate. Your FSSAI licence has been renewed successfully — you can see it "
                 + "in the DukaanLocker app.\n\n"
-                + "Your login credentials\n"
-                + "Login ID: " + event.emailId() + "\n"
-                + "Password: " + event.rawPassword() + "\n\n"
-                + "Please change your password for security reasons.\n\n"
+                + "Finish setting up your account by choosing your mobile number and password:\n"
+                + event.setupUrl() + "\n\n"
+                + "This link is for one-time account setup. If you did not expect this mail, ignore it.\n\n"
                 + "Download the app: " + playStoreUrl + "\n\n"
                 + "This is a system-generated mail. Please do not reply.\n"
                 + "A product of IndiaAdvocacy. Copyright © 2026. All rights reserved.\n";
@@ -227,8 +188,7 @@ public class CredentialMailService {
     String buildHtml(AccountCredentialsEvent event) {
         String name = HtmlUtils.htmlEscape(event.ownerName() == null ? "there" : event.ownerName());
         String shop = HtmlUtils.htmlEscape(event.shopName() == null ? "your business" : event.shopName());
-        String email = HtmlUtils.htmlEscape(event.emailId());
-        String password = HtmlUtils.htmlEscape(event.rawPassword());
+        String setupUrl = HtmlUtils.htmlEscape(event.setupUrl());
         String store = HtmlUtils.htmlEscape(playStoreUrl);
 
         return "<!DOCTYPE html><html><body style=\"margin:0\">"
@@ -246,11 +206,14 @@ public class CredentialMailService {
                 + "from the FSSAI licence on your certificate. Your FSSAI licence has been renewed successfully "
                 + "— you can see it <a href=\"" + store + "\">here</a> in the DukaanLocker app.</p>"
                 + "<div style=\"background:#f1f5fb;border:1px solid #dce4f2;border-radius:8px;padding:16px;margin:0 0 16px\">"
-                + "<p style=\"margin:0 0 8px;font-weight:700\">Your login credentials</p>"
-                + "<p style=\"margin:0 0 6px\"><strong>Login ID:</strong> " + email + "</p>"
-                + "<p style=\"margin:0\"><strong>Password:</strong> " + password + "</p>"
+                + "<p style=\"margin:0 0 8px;font-weight:700\">Finish setting up your account</p>"
+                + "<p style=\"margin:0 0 16px\">Choose the mobile number and password you want to use for login.</p>"
+                + "<p style=\"margin:0\"><a href=\"" + setupUrl + "\" "
+                + "style=\"display:inline-block;background:#1b3a6b;color:#fff;text-decoration:none;"
+                + "padding:12px 20px;border-radius:8px;font-weight:700\">Set up my account</a></p>"
                 + "</div>"
-                + "<p style=\"margin:0 0 16px;color:#a33\"><strong>Please change your password for security reasons.</strong></p>"
+                + "<p style=\"margin:0 0 16px\">This link is for one-time account setup. "
+                + "If you did not expect this mail, you can ignore it.</p>"
                 + "<p style=\"margin:0 0 16px\">Download the app: <a href=\"" + store + "\">" + store + "</a></p>"
                 + "<div style=\"border-top:1px solid #e5e9f0;margin-top:24px;padding-top:16px;font-size:12px;color:#777\">"
                 + "<p style=\"margin:0 0 6px\">This is a system-generated mail. Please do not reply.</p>"

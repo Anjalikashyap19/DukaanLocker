@@ -980,6 +980,27 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun loginByMobile(mobileNumber: String, password: String, onResult: (Boolean, String?) -> Unit) {
+        viewModelScope.launch {
+            updateState { it.copy(isLoading = true) }
+            try {
+                val response = api.loginByMobile(MobileLoginRequest(mobileNumber = mobileNumber.trim(), password = password))
+                if (response.isSuccessful) {
+                    val auth = response.body() ?: return@launch
+                    saveAuth(auth, sendWelcomePush = true)
+                    navigateToHome()
+                    showToast("Welcome, ${auth.userName}!", ToastType.SUCCESS)
+                    onResult(true, null)
+                } else {
+                    onResult(false, response.parseErrorMessage())
+                }
+            } catch (e: Exception) {
+                onResult(false, "Network error: ${e.message}")
+            }
+            updateState { it.copy(isLoading = false) }
+        }
+    }
+
     fun register(name: String, email: String, password: String, mobile: String, onDone: () -> Unit) {
         viewModelScope.launch {
             updateState { it.copy(isLoading = true) }

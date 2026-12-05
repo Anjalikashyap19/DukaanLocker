@@ -34,6 +34,9 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
 
     Optional<Document> findByDocumentNumberAndDocumentType(String documentNumber, DocumentType documentType);
 
+    Optional<Document> findFirstByDocumentNumberAndDocumentTypeOrderByIdDesc(
+            String documentNumber, DocumentType documentType);
+
     /**
      * Rows holding byte-identical file content to {@code contentHash} that live
      * on a <b>different</b> shop of the <b>same</b> owner.

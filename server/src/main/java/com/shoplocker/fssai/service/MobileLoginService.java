@@ -118,7 +118,7 @@ public class MobileLoginService {
                 "Password set successfully",
                 token,
                 "Bearer",
-                user.getId(),
+                String.valueOf(user.getId()),
                 user.getUserName(),
                 user.getMobileNumber(),
                 user.getEmailId(),

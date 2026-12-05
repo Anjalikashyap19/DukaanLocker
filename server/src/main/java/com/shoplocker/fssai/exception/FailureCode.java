@@ -54,6 +54,8 @@ public enum FailureCode {
     INVALID_CREDENTIALS        ("invalid_credentials",        HttpStatus.UNAUTHORIZED),
     /** /api/auth/login hit a User that has been disabled in the DB. */
     DISABLED_USER              ("disabled_user",              HttpStatus.FORBIDDEN),
+    /** Account exists but first-time setup/password not completed yet. */
+    ACCOUNT_NOT_SETUP          ("account_not_setup",          HttpStatus.FORBIDDEN),
     /** Too many failed attempts (brute-force guard) on a public auth endpoint. */
     TOO_MANY_ATTEMPTS          ("too_many_attempts",          HttpStatus.TOO_MANY_REQUESTS),
     /** MSME-registered users may not log in with email+password; use Udyam number + OTP. */
@@ -64,6 +66,8 @@ public enum FailureCode {
     INVALID_OTP              ("invalid_otp",               HttpStatus.UNAUTHORIZED),
     /** Active OTP challenge expired or was already consumed. */
     OTP_EXPIRED              ("otp_expired",              HttpStatus.UNAUTHORIZED),
+    /** One-time account setup token is invalid, consumed or expired. */
+    ACCOUNT_SETUP_INVALID    ("account_setup_invalid",    HttpStatus.GONE),
     /** Password reset was attempted for an account that has no password to reset
      *  (MSME / Udyam login, Google sign-in) or for a non-admin role. */
     PASSWORD_RESET_NOT_ALLOWED("password_reset_not_allowed", HttpStatus.FORBIDDEN),

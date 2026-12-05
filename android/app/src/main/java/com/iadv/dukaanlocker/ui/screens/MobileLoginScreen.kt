@@ -30,26 +30,23 @@ import com.iadv.dukaanlocker.ui.theme.AppColors
 import kotlinx.coroutines.delay
 
 /**
- * Mobile-number login for auto-created FSSAI owners who never received credentials
- * by email/WhatsApp.
+ * Mobile-number login for account holders.
  *
- * Steps: mobile number -> OTP -> new password + confirm.
- * The server answers the send step identically for known and unknown numbers, so
- * every success message stays deliberately neutral. The flow only advances to the
- * password step after the OTP is accepted, which proves the caller owns the number.
- *
- * On success the server returns a JWT and the caller signs the user in directly.
+ * Flow: enter registered mobile + password -> login.
+ * If the account is not set up yet (password not changed), falls back to OTP + set-password.
  */
 @Composable
 fun MobileLoginScreen(
     colors: AppColors,
     lang: String,
+    setupUrl: String?,
+    onLoginByMobile: (mobile: String, password: String, onResult: (Boolean, String?) -> Unit) -> Unit = { _, _, onResult -> onResult(false, null) },
     onSendOtp: (mobile: String, onResult: (Boolean, String?, MobileLoginSendOtpResponse?) -> Unit) -> Unit,
     onVerifyAndSetPassword: (mobile: String, otp: String, password: String, confirmPassword: String, onResult: (Boolean, String?) -> Unit) -> Unit,
     onDone: (success: Boolean) -> Unit,
     onBack: () -> Unit
 ) {
-    var step by remember { mutableStateOf("mobile") }
+    var step by remember { mutableStateOf("login") } // login | otp | setPassword
     var mobile by remember { mutableStateOf("") }
     var otp by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -132,9 +129,7 @@ fun MobileLoginScreen(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     AppStrings.get(lang, "Login with Mobile Number"),
                     fontSize = 20.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary
@@ -142,7 +137,7 @@ fun MobileLoginScreen(
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     when (step) {
-                        "mobile" -> AppStrings.get(lang, "Enter the mobile number registered to your account")
+                        "login" -> "Enter your registered mobile number and password"
                         "otp" -> "Enter the OTP sent to your mobile"
                         else -> "Choose a new password"
                     },
@@ -151,32 +146,72 @@ fun MobileLoginScreen(
             }
 
             val focusManager = LocalFocusManager.current
+            OutlinedTextField(
+                value = mobile,
+                onValueChange = {
+                    mobile = it.filter { ch -> ch.isDigit() }.take(10)
+                    mobileError = false
+                    message = null
+                    isError = false
+                },
+                label = { Text(AppStrings.get(lang, "Mobile Number"), color = colors.textSecondary) },
+                placeholder = { Text("9876543210", color = colors.textSecondary.copy(alpha = 0.4f)) },
+                leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp)) },
+                isError = mobileError,
+                supportingText = if (mobileError) {{
+                    FieldErrorText(AppStrings.get(lang, "Enter the 10-digit registered mobile number"), colors)
+                }} else null,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next),
+                keyboardActions = KeyboardActions(onNext = { focusManager.clearFocus(force = true) }),
+                singleLine = true,
+                enabled = step == "login" || step == "otp",
+                modifier = Modifier.fillMaxWidth(),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = colors.primary, unfocusedBorderColor = colors.border,
+                    focusedLabelColor = colors.primary, cursorColor = colors.primary
+                ),
+                shape = RoundedCornerShape(12.dp)
+            )
+
             when (step) {
-                "mobile" -> OutlinedTextField(
-                    value = mobile,
-                    onValueChange = {
-                        mobile = it.filter { ch -> ch.isDigit() }.take(10)
-                        mobileError = false
-                        message = null
-                        isError = false
-                    },
-                    label = { Text(AppStrings.get(lang, "Mobile Number"), color = colors.textSecondary) },
-                    placeholder = { Text("9876543210", color = colors.textSecondary.copy(alpha = 0.4f)) },
-                    leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp)) },
-                    isError = mobileError,
-                    supportingText = if (mobileError) {{
-                        FieldErrorText(AppStrings.get(lang, "Enter the 10-digit registered mobile number"), colors)
-                    }} else null,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next),
-                    keyboardActions = KeyboardActions(onNext = { focusManager.clearFocus(force = true) }),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = colors.primary, unfocusedBorderColor = colors.border,
-                        focusedLabelColor = colors.primary, cursorColor = colors.primary
-                    ),
-                    shape = RoundedCornerShape(12.dp)
-                )
+                "login" -> {
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = {
+                            password = it
+                            passwordError = false
+                            message = null
+                            isError = false
+                        },
+                        label = { Text(AppStrings.get(lang, "Password"), color = colors.textSecondary) },
+                        placeholder = { Text(AppStrings.get(lang, "Enter your password"), color = colors.textSecondary.copy(alpha = 0.4f)) },
+                        leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp)) },
+                        trailingIcon = {
+                            IconButton(onClick = { passwordVisible = !passwordVisible }, modifier = Modifier.size(48.dp)) {
+                                Icon(
+                                    if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                                    contentDescription = if (passwordVisible) AppStrings.get(lang, "Hide password") else AppStrings.get(lang, "Show password"),
+                                    tint = colors.textSecondary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        },
+                        visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                        isError = passwordError,
+                        supportingText = if (passwordError) {{
+                            FieldErrorText(AppStrings.get(lang, "Password is required"), colors)
+                        }} else null,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus(force = true) }),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = colors.primary, unfocusedBorderColor = colors.border,
+                            focusedLabelColor = colors.primary, cursorColor = colors.primary
+                        ),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                }
 
                 "otp" -> OutlinedTextField(
                     value = otp,
@@ -284,15 +319,41 @@ fun MobileLoginScreen(
             Button(
                 onClick = {
                     when (step) {
-                        "mobile" -> {
+                        "login" -> {
                             mobileError = mobile.length != 10
-                            if (!mobileError) requestOtp(isResend = false)
+                            passwordError = password.isBlank()
+                            if (!mobileError && !passwordError) {
+                                isChecking = true
+                                message = null
+                                isError = false
+                                onLoginByMobile(mobile.trim(), password) { success, msg ->
+                                    isChecking = false
+                                    if (success) {
+                                        onDone(true)
+                                    } else {
+                                        val m = msg ?: "Login failed."
+                                        val needsSetup = m.contains("not set up", ignoreCase = true) || m.contains("ACCOUNT_NOT_SETUP", ignoreCase = true)
+                                        if (needsSetup) {
+                                            step = "otp"
+                                            password = ""
+                                            confirmPassword = ""
+                                            otp = ""
+                                            message = "Account not set up. Verify OTP to set your password."
+                                            isError = false
+                                            requestOtp(isResend = false)
+                                        } else {
+                                            isError = true
+                                            message = m
+                                        }
+                                    }
+                                }
+                            }
                         }
                         "otp" -> {
                             otpError = otp.length != 6
                             if (!otpError) {
                                 focusManager.clearFocus(force = true)
-                                step = "password"
+                                step = "setPassword"
                                 message = null
                                 isError = false
                             }
@@ -336,12 +397,27 @@ fun MobileLoginScreen(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         when (step) {
-                            "mobile" -> AppStrings.get(lang, "SEND OTP")
+                            "login" -> AppStrings.get(lang, "Sign In")
                             "otp" -> AppStrings.get(lang, "VERIFY OTP")
                             else -> AppStrings.get(lang, "SAVE NEW PASSWORD")
                         },
                         fontWeight = FontWeight.Bold, fontSize = 14.sp, letterSpacing = 1.sp
                     )
+                }
+            }
+
+            if (step == "login") {
+                TextButton(onClick = {
+                    mobileError = mobile.length != 10
+                    if (!mobileError) {
+                        step = "otp"
+                        otp = ""
+                        message = null
+                        isError = false
+                        requestOtp(isResend = false)
+                    }
+                }, modifier = Modifier.fillMaxWidth()) {
+                    Text("First time / forgot password? Verify OTP", fontSize = 12.sp, color = colors.textSecondary)
                 }
             }
 
@@ -373,7 +449,7 @@ fun MobileLoginScreen(
                 }
             }
 
-            if (step != "password" && isWaiting) {
+            if (step == "otp" && isWaiting) {
                 Text(
                     text = if (lockedActive) {
                         String.format(AppStrings.get(lang, "Too many attempts. Try again in %s"), formatCountdown(waitSeconds))
@@ -406,7 +482,7 @@ fun MobileLoginScreen(
                 ) {
                     Text(AppStrings.get(lang, "Change mobile number"), fontSize = 12.sp, color = colors.textSecondary)
                 }
-            } else if (step == "password") {
+            } else if (step == "setPassword") {
                 TextButton(
                     onClick = {
                         focusManager.clearFocus(force = true)

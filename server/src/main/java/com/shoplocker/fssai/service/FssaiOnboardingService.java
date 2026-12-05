@@ -58,12 +58,13 @@ import java.util.regex.Pattern;
  *   <li>Create/find the {@link OnboardingJob} row (unique file name = idempotency).</li>
  *   <li>Download the PDF from {@code app.onboarding.pdf-base-url}.</li>
  *   <li>Read its text layer and parse it with {@link FssaiCertificateParser}.</li>
- *   <li>Stop when the certificate does not carry the owner's name, mobile and
- *       email — many Form C PDFs don't, and those must not become accounts.</li>
+ *   <li>Stop when the certificate does not carry a usable owner mobile — the
+ *       setup flow must verify a real number, so placeholder mobiles are not
+ *       created.</li>
  *   <li>Stop when the mobile or email is already registered.</li>
- *   <li>Otherwise create user + shop + documents in one transaction, storing the
- *       same PDF as the shop's FSSAI document, then publish the credentials
- *       event (mailed after commit).</li>
+ *   <li>Otherwise create user + shop + documents in one transaction, issue a
+ *       one-time setup token, and publish the setup-link event (mailed after
+ *       commit). No plaintext password is ever emailed.</li>
  * </ol>
  *
  * <p>{@code msmeUser} stays false on purpose: {@code AuthService.login} rejects
@@ -75,12 +76,10 @@ public class FssaiOnboardingService {
 
     private static final Logger log = LoggerFactory.getLogger(FssaiOnboardingService.class);
 
-    private static final Pattern UNSAFE_FILE_CHARS = Pattern.compile("[^A-Za-z0-9._-]");
-    private static final Pattern HONORIFIC = Pattern.compile(
-            "^(?:MR|MRS|MS|MISS|MASTER|SHRI|SMT|SRI|DR|M/S)\\s*\\.?\\s*",
-            Pattern.CASE_INSENSITIVE);
-    private static final String PASSWORD_SUFFIX = "@123";
-    private static final String ONBOARDING_CATEGORY = "FOOD MANUFACTURING & PROCESSING";
+private static final String PASSWORD_SUFFIX = "123";
+private static final Pattern UNSAFE_FILE_CHARS = Pattern.compile("[^A-Za-z0-9._-]");
+
+private static final String ONBOARDING_CATEGORY = "FOOD MANUFACTURING & PROCESSING";
     private static final int MAX_ATTEMPTS = 3;
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -92,6 +91,7 @@ public class FssaiOnboardingService {
     private final LocalFileStorageService storageService;
     private final PdfPreprocessor pdfPreprocessor;
     private final FssaiVerificationService fssaiVerificationService;
+    private final AccountSetupService accountSetupService;
     private final PasswordEncoder passwordEncoder;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -123,6 +123,7 @@ public class FssaiOnboardingService {
                                   LocalFileStorageService storageService,
                                   PdfPreprocessor pdfPreprocessor,
                                   FssaiVerificationService fssaiVerificationService,
+                                  AccountSetupService accountSetupService,
                                   PasswordEncoder passwordEncoder,
                                   ApplicationEventPublisher eventPublisher) {
         this.jobRepository = jobRepository;
@@ -133,6 +134,7 @@ public class FssaiOnboardingService {
         this.storageService = storageService;
         this.pdfPreprocessor = pdfPreprocessor;
         this.fssaiVerificationService = fssaiVerificationService;
+        this.accountSetupService = accountSetupService;
         this.passwordEncoder = passwordEncoder;
         this.eventPublisher = eventPublisher;
     }
@@ -180,24 +182,27 @@ public class FssaiOnboardingService {
 
             boolean emailPending = !hasUsableEmail(data.getEmailId());
             boolean mobilePending = !hasUsableMobile(data.getMobileNumber());
-            if (emailPending || mobilePending) {
-                if (!FssaiCertificateData.isRealValue(data.getOwnerName())) {
-                    data.setOwnerName(placeholderOwnerName(data.getShopName()));
+            if (!FssaiCertificateData.isRealValue(data.getOwnerName())) {
+                data.setOwnerName(placeholderOwnerName(data.getShopName()));
+            }
+            if (emailPending) {
+                data.setEmailId(generatePlaceholderEmail(data.getOwnerName()));
+            }
+            if (mobilePending) {
+                String lookedUp = lookupMobile(data.getLicenseNumber());
+                if (lookedUp != null) {
+                    data.setMobileNumber(lookedUp);
+                    mobilePending = false;
                 }
-                if (emailPending) {
-                    data.setEmailId(generatePlaceholderEmail(data.getOwnerName()));
-                }
-                if (mobilePending) {
-                    String lookedUp = lookupMobile(data.getLicenseNumber());
-                    if (lookedUp != null) {
-                        data.setMobileNumber(lookedUp);
-                        mobilePending = false;
-                    } else {
-                        data.setMobileNumber(generatePlaceholderMobile());
-                    }
-                }
-                log.info("Onboarding {} uses generated contact details (email={}, mobile={})",
-                        fileName, emailPending, mobilePending);
+            }
+            if (mobilePending) {
+                log.info("Onboarding {} skipped: no real mobile number on certificate or lookup", fileName);
+                finish(job, OnboardingJobStatus.SKIPPED_NO_MOBILE,
+                        "No real mobile number; account setup cannot verify a number");
+                return;
+            }
+            if (emailPending) {
+                log.info("Onboarding {} has no real email; setup link will not be emailed", fileName);
             }
 
             if (userRepository.existsByMobileNumber(data.getMobileNumber())) {
@@ -374,11 +379,12 @@ public class FssaiOnboardingService {
         }
 
         // Published inside the transaction so the mail listener runs only after commit.
+        String setupUrl = accountSetupService.createSetupUrl(savedUser, data.getLicenseNumber());
         eventPublisher.publishEvent(new AccountCredentialsEvent(
                 jobId,
                 savedUser.getId(),
                 savedUser.getEmailId(),
-                rawPassword,
+                setupUrl,
                 savedUser.getUserName(),
                 savedShop.getShopName(),
                 data.getLicenseNumber(),
@@ -557,12 +563,21 @@ public class FssaiOnboardingService {
         throw new IllegalStateException("Could not allocate a unique placeholder mobile number");
     }
 
-    /** First name of the owner (honorifics dropped) plus the fixed suffix. */
+    
     static String passwordFor(String ownerName) {
-        String name = ownerName == null ? "" : HONORIFIC.matcher(ownerName.trim()).replaceFirst("").trim();
+        String name = ownerName == null ? "" : ownerName.trim();
         String[] parts = name.split("\\s+");
-        String first = parts.length == 0 ? "" : parts[0].replaceAll("[^A-Za-z]", "");
-        return (first.isEmpty() ? "User" : first) + PASSWORD_SUFFIX;
+        java.util.Set<String> honorifics = java.util.Set.of("MR", "MRS", "MS", "SMT", "SHRI", "SRI", "DR");
+        String first = "";
+        for (String part : parts) {
+            String cleaned = part.replaceAll("[^A-Za-z]", "");
+            if (cleaned.isEmpty()) continue;
+            if (honorifics.contains(cleaned.toUpperCase(Locale.ROOT))) continue;
+            first = cleaned;
+            break;
+        }
+        String base = first.isEmpty() ? "User" : first;
+        return base + "@123";
     }
 
     private static String sha256Hex(byte[] bytes) {

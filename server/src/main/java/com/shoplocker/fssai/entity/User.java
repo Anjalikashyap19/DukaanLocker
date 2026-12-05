@@ -88,6 +88,10 @@ public class User {
     @Column(name = "password_changed", nullable = false)
     private boolean passwordChanged = true;
 
+    // Set once the one-time account setup (mobile + password) has completed.
+    @Column(name = "setup_completed_at")
+    private LocalDateTime setupCompletedAt;
+
 
     // Kis admin ne user create kiya
     @ManyToOne(fetch = FetchType.LAZY)
@@ -267,6 +271,14 @@ public class User {
 
     public void setPasswordChanged(boolean passwordChanged) {
         this.passwordChanged = passwordChanged;
+    }
+
+    public LocalDateTime getSetupCompletedAt() {
+        return setupCompletedAt;
+    }
+
+    public void setSetupCompletedAt(LocalDateTime setupCompletedAt) {
+        this.setupCompletedAt = setupCompletedAt;
     }
 
 

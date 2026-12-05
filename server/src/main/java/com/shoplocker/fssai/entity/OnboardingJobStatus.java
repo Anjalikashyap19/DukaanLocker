@@ -14,5 +14,5 @@ public enum OnboardingJobStatus {
     DRY_RUN,
     SKIPPED_NO_OWNER,
     SKIPPED_DUPLICATE,
-    FAILED
+    SKIPPED_NO_MOBILE, FAILED
 }

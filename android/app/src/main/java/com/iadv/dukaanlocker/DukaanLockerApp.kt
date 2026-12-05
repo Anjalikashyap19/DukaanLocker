@@ -397,6 +397,7 @@ BackHandler(
                                         onMobileHint = { email, onResult -> vm.mobileHint(email, onResult) },
                                         onManagerLogin = { code, onDone -> vm.loginByCode(code, onDone) },
                                         onMobileLoginTap = {},
+                                        onMobileLoginByPassword = { mobile, password, onResult -> vm.loginByMobile(mobile, password, onResult) },
                                         onMobileLoginSendOtp = { mobile, onResult -> vm.mobileLoginSendOtp(mobile, onResult) },
                                         onMobileLoginVerifyAndSetPassword = { mobile, otp, password, confirmPassword, onResult ->
                                             vm.mobileLoginVerifyAndSetPassword(mobile, otp, password, confirmPassword) { success, msg ->

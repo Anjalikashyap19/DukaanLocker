@@ -81,8 +81,9 @@ fun LoginScreen(
     isBiometricLoginEnabled: Boolean = false,
     onBiometricLogin: () -> Unit = {},
     onMobileLoginTap: () -> Unit = {},
+    onMobileLoginByPassword: (String, String, (Boolean, String?) -> Unit) -> Unit = { _, _, onResult -> onResult(false, null) },
     onMobileLoginSendOtp: (String, (Boolean, String?, MobileLoginSendOtpResponse?) -> Unit) -> Unit = { _, _ -> },
-    onMobileLoginVerifyAndSetPassword: (String, String, String, String, (Boolean, String?) -> Unit) -> Unit = { _, _, _, _, _ -> }
+    onMobileLoginVerifyAndSetPassword: (String, String, String, String, String, (Boolean, String?) -> Unit) -> Unit = { _, _, _, _, _, _ -> }
 ) {
     val colors = LocalAppColors.current
     val lang = LocalAppLanguage.current
@@ -109,9 +110,10 @@ fun LoginScreen(
 
     // Email that passed the server's registered-account check; the reset screen
     // carries it through both steps so the server can bind it to the mobile.
-    var resetEmail by remember { mutableStateOf("") }
-    var mobileEnding by remember { mutableStateOf<String?>(null) }
-    var isCheckingEmail by remember { mutableStateOf(false) }
+var resetEmail by remember { mutableStateOf("") }
+var mobileEnding by remember { mutableStateOf<String?>(null) }
+var setupUrl by remember { mutableStateOf<String?>(null) }
+var isCheckingEmail by remember { mutableStateOf(false) }
 
     var accessCode by remember { mutableStateOf("") }
     var codeError by remember { mutableStateOf(false) }
@@ -495,6 +497,10 @@ fun LoginScreen(
                 MobileLoginScreen(
                     colors = colors,
                     lang = lang,
+                    setupUrl = setupUrl,
+                    onLoginByMobile = { mobile, password, onResult ->
+                        onMobileLoginByPassword(mobile, password, onResult)
+                    },
                     onSendOtp = { mobile, onResult ->
                         onMobileLoginSendOtp(mobile, onResult)
                     },
