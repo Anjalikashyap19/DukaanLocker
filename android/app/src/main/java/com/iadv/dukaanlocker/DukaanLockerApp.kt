@@ -5,13 +5,12 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
@@ -25,6 +24,8 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -353,17 +354,49 @@ BackHandler(
                             )
                         }
 
-                        AnimatedContent(
-                            // History depth travels with the screen so the host can
-                            // tell a push (deeper) from a back step (shallower).
-                            targetState = state.currentScreen to state.navigationHistory.size,
-                            modifier = Modifier.fillMaxSize(),
-                            transitionSpec = {
-                                screenTransition()
-                            },
-                            label = "screenTransition"
-                        ) { (screen, _) ->
-                            when (screen) {
+                        // Only the incoming screen is composed during a transition, so the
+                        // first frame never pays for re-measuring the outgoing screen
+                        // (which is what made the push look stepped). The slide itself
+                        // runs at ~7ms/frame.
+                        val prevHistorySize = remember { mutableIntStateOf(state.navigationHistory.size) }
+                        val forward = state.navigationHistory.size >= prevHistorySize.intValue
+                        val isPreLogin = state.currentScreen is Screen.Onboarding || state.currentScreen is Screen.Login || state.currentScreen is Screen.Register || state.currentScreen is Screen.MsmeLogin || state.currentScreen is Screen.CategoryDocuments
+                        LaunchedEffect(state.navigationHistory.size) { prevHistorySize.intValue = state.navigationHistory.size }
+
+                        val slideAnim = remember(state.currentScreen) { Animatable(if (forward) 1f else -1f) }
+                        val alphaAnim = remember(state.currentScreen) { Animatable(0f) }
+                        val scaleAnim = remember(state.currentScreen) { Animatable(0.96f) }
+                        LaunchedEffect(state.currentScreen) {
+                            slideAnim.snapTo(if (forward) 1f else -1f)
+                            alphaAnim.snapTo(0f)
+                            scaleAnim.snapTo(0.96f)
+                            launch { slideAnim.animateTo(0f, tween(320, easing = FastOutSlowInEasing)) }
+                            launch { alphaAnim.animateTo(1f, tween(280, easing = FastOutSlowInEasing)) }
+                            launch { scaleAnim.animateTo(1f, tween(320, easing = FastOutSlowInEasing)) }
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    if (isPreLogin) {
+                                        translationX = slideAnim.value * size.width
+                                    } else {
+                                        translationY = slideAnim.value * size.height
+                                    }
+                                    alpha = alphaAnim.value
+                                    if (!isPreLogin) {
+                                        scaleX = scaleAnim.value
+                                        scaleY = scaleAnim.value
+                                    } else {
+                                        scaleX = 1f
+                                        scaleY = 1f
+                                    }
+                                }
+                        ) {
+
+                                val screen = state.currentScreen
+                                when (screen) {
                                 is Screen.Onboarding -> {
                                     MainScreen(
                                         onGetStarted = { vm.navigateTo(Screen.Login) },
@@ -807,9 +840,10 @@ BackHandler(
                                 // Handled via overlay below
                             }
                             }
-                        }
 
-                    // ── Document Viewer overlay ──
+                            }
+
+                        // ── Document Viewer overlay ──
                         if (state.viewDocumentId != null) {
                             DocumentViewerScreen(
                                 documentId = state.viewDocumentId!!,
@@ -1081,44 +1115,42 @@ private fun BottomTab.position(): Int = when (this) {
 }
 
 /**
- * The screen push transition: the new screen travels a full height up from the
- * bottom and covers the old one, which stays put underneath. Only a single
- * layer is animated, so the swap holds its frame rate on a full-screen list.
- */
-private fun screenTransition(): ContentTransform {
-    val enter = slideInVertically(
-        animationSpec = tween(280, easing = FastOutSlowInEasing)
-    ) { height -> height }
-    return (enter togetherWith ExitTransition.None).apply { targetContentZIndex = 1f }
-}
-
-/**
- * Bottom-nav tabs keep their sideways slide: the incoming tab comes in from the
- * side it sits on, so Home → Docs reads as moving right and back as left.
- */
-private fun tabTransition(forward: Boolean): ContentTransform {
-    val enter = slideInHorizontally(
-        animationSpec = tween(280, easing = FastOutSlowInEasing)
-    ) { width -> if (forward) width else -width }
-    return (enter togetherWith ExitTransition.None).apply { targetContentZIndex = 1f }
-}
-
-/**
- * Cross-fades the bottom-nav tab content and slides the incoming tab in from
- * the side it sits on, so Home → Docs reads as moving right and back as left.
+ * Bottom-nav tabs use the same single-layer bottom-to-top slide as screen
+ * pushes: only the incoming tab is composed, so switching tabs never pays
+ * for re-measuring the outgoing one.
  */
 @Composable
 private fun TabContentHost(
     tab: BottomTab,
     content: @Composable (BottomTab) -> Unit
 ) {
-    AnimatedContent(
-        targetState = tab,
-        transitionSpec = {
-            tabTransition(forward = targetState.position() >= initialState.position())
-        },
-        label = "bottomTabTransition"
-    ) { current ->
-        content(current)
+    val prevPos = remember { mutableIntStateOf(tab.position()) }
+    val forward = tab.position() >= prevPos.intValue
+    LaunchedEffect(tab) { prevPos.intValue = tab.position() }
+
+    val slideAnim = remember(tab) { Animatable(if (forward) 1f else -1f) }
+    val alphaAnim = remember(tab) { Animatable(0f) }
+    val scaleAnim = remember(tab) { Animatable(0.96f) }
+    LaunchedEffect(tab) {
+        slideAnim.snapTo(if (forward) 1f else -1f)
+        alphaAnim.snapTo(0f)
+        scaleAnim.snapTo(0.96f)
+        delay(60)
+        launch { slideAnim.animateTo(0f, tween(420, easing = FastOutSlowInEasing)) }
+        launch { alphaAnim.animateTo(1f, tween(360, easing = FastOutSlowInEasing)) }
+        launch { scaleAnim.animateTo(1f, tween(420, easing = FastOutSlowInEasing)) }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                translationY = slideAnim.value * size.height
+                alpha = alphaAnim.value
+                scaleX = scaleAnim.value
+                scaleY = scaleAnim.value
+            }
+    ) {
+        content(tab)
     }
 }

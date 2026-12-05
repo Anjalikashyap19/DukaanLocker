@@ -28,8 +28,17 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.*
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.*
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -75,6 +84,10 @@ fun OwnerHomeScreen(
     val colors = LocalAppColors.current
     val lang = LocalAppLanguage.current
     var selectedBusinessId by remember { mutableStateOf<String?>(null) }
+    var lastSelectedBusinessId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(selectedBusinessId) {
+        if (selectedBusinessId != null) lastSelectedBusinessId = selectedBusinessId
+    }
 
     var showSettings by remember { mutableStateOf(false) }
     var showLogoutDialog by remember { mutableStateOf(false) }
@@ -83,8 +96,9 @@ fun OwnerHomeScreen(
         biometricLoginEnabled = isBiometricLoginEnabled
     }
 
-    val businessDocs = if (selectedBusinessId != null)
-        documents.filter { it.businessId == selectedBusinessId }
+    val detailIdForDocs = selectedBusinessId ?: lastSelectedBusinessId
+    val businessDocs = if (detailIdForDocs != null)
+        documents.filter { it.businessId == detailIdForDocs }
     else emptyList()
 
     Box(
@@ -100,28 +114,18 @@ fun OwnerHomeScreen(
             // welcome header belongs to the list only.
             if (selectedBusinessId == null) {
                 // Header
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = colors.headerBar,
-                ) {
-                    Column(modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 8.dp), verticalArrangement = Arrangement.Center) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(44.dp)
-                                        .clip(CircleShape)
-                                        .background(colors.primary.copy(alpha = 0.2f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(Icons.Default.Store, contentDescription = null, tint = colors.primary, modifier = Modifier.size(24.dp))
-                                }
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Column {
+                                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = colors.headerBar,
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 24.dp), verticalArrangement = Arrangement.Center) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                Column(modifier = Modifier.padding(end = 24.dp)) {
                                      Text("${AppStrings.get(lang, "Welcome,")} ${user.name.take(7)}${if (user.name.length > 7) "..." else ""}", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                      Text(
                                          if (businessCount == 1) "1 ${AppStrings.get(lang, "Business")} • ${AppStrings.get(lang, "Owner")}"
@@ -190,66 +194,85 @@ fun OwnerHomeScreen(
                     title = AppStrings.get(lang, "No Businesses Added"),
                     subtitle = AppStrings.get(lang, "Tap + to add your first business")
                 )
-            } else if (selectedBusinessId == null) {
-                // Business List View
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 16.dp),
-                    contentPadding = PaddingValues(vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    item {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+            } else {
+                AnimatedContent(
+                    targetState = selectedBusinessId == null,
+                    transitionSpec = {
+                        if (!targetState) {
+                            // Forward: list -> detail, detail slides in from right
+                            (slideInHorizontally(animationSpec = tween(320)) { it } + fadeIn(animationSpec = tween(320))) togetherWith
+                                (slideOutHorizontally(animationSpec = tween(320)) { -it / 4 } + fadeOut(animationSpec = tween(320)))
+                        } else {
+                            // Back: detail -> list, list slides in from left
+                            (slideInHorizontally(animationSpec = tween(320)) { -it } + fadeIn(animationSpec = tween(320))) togetherWith
+                                (slideOutHorizontally(animationSpec = tween(320)) { it / 4 } + fadeOut(animationSpec = tween(320)))
+                        }
+                    },
+                    label = "businessDetailTransition"
+                ) { isList ->
+                    if (isList) {
+                        // Business List View
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 16.dp),
+                            contentPadding = PaddingValues(vertical = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                             Text(AppStrings.get(lang, "YOUR BUSINESSES"), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colors.textSecondary, letterSpacing = 1.sp)
-                            if (showManageManagers) {
-                                TextButton(onClick = onManageManagers) {
-                                    Icon(Icons.Default.People, contentDescription = null, modifier = Modifier.size(16.dp), tint = colors.primary)
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                     Text(AppStrings.get(lang, "Managers"), color = colors.primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            item {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                     Text(AppStrings.get(lang, "YOUR BUSINESSES"), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colors.textSecondary, letterSpacing = 1.sp)
+                                    if (showManageManagers) {
+                                        TextButton(onClick = onManageManagers) {
+                                            Icon(Icons.Default.People, contentDescription = null, modifier = Modifier.size(16.dp), tint = colors.primary)
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                             Text(AppStrings.get(lang, "Managers"), color = colors.primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                        }
+                                    }
                                 }
                             }
+
+                            items(businesses) { business ->
+                                BusinessCard(
+                                    business = business,
+                                    documents = documents.filter { it.businessId == business.id },
+                                    managers = managers,
+                                    onSelect = {
+                                        selectedBusinessId = business.id
+                                        onBusinessSelected(business.id)
+                                    },
+                                    onEdit = { onEditBusiness(business) }
+                                )
+                            }
+
+                            item {
+                                Spacer(modifier = Modifier.height(72.dp))
+                            }
+                        }
+                    } else {
+                        // Business Detail / Document Management View
+                        val detailId = selectedBusinessId ?: lastSelectedBusinessId
+                        val selectedBusiness = businesses.find { it.id == detailId }
+                        if (selectedBusiness != null) {
+                            BusinessDetailView(
+                                business = selectedBusiness,
+                                documents = businessDocs,
+                                onBack = { selectedBusinessId = null },
+                                onEdit = { onEditBusiness(selectedBusiness) },
+                                onFetch = onFetchDoc,
+                                onUpload = onUploadDoc,
+                                onView = onViewDoc,
+                                onDelete = onDeleteDoc,
+                                onAddCustomDoc = { onAddCustomDoc(selectedBusiness.id) },
+                                onRenewDoc = onRenewDoc,
+                                onApplyNew = onApplyNew
+                            )
                         }
                     }
-
-                    items(businesses) { business ->
-                        BusinessCard(
-                            business = business,
-                            documents = documents.filter { it.businessId == business.id },
-                            managers = managers,
-                            onSelect = {
-                                selectedBusinessId = business.id
-                                onBusinessSelected(business.id)
-                            },
-                            onEdit = { onEditBusiness(business) }
-                        )
-                    }
-
-                    item {
-                        Spacer(modifier = Modifier.height(72.dp))
-                    }
-                }
-            } else {
-                // Business Detail / Document Management View
-                val selectedBusiness = businesses.find { it.id == selectedBusinessId }
-                if (selectedBusiness != null) {
-                    BusinessDetailView(
-                        business = selectedBusiness,
-                        documents = businessDocs,
-                        onBack = { selectedBusinessId = null },
-                        onEdit = { onEditBusiness(selectedBusiness) },
-                        onFetch = onFetchDoc,
-                        onUpload = onUploadDoc,
-                        onView = onViewDoc,
-                        onDelete = onDeleteDoc,
-                        onAddCustomDoc = { onAddCustomDoc(selectedBusiness.id) },
-                        onRenewDoc = onRenewDoc,
-                        onApplyNew = onApplyNew
-                    )
                 }
             }
         }
@@ -385,15 +408,27 @@ fun OwnerHomeScreen(
 
         // FAB for adding businesses (only for owners)
         if (selectedBusinessId == null && showAddBusiness) {
+            val infiniteTransition = androidx.compose.animation.core.rememberInfiniteTransition(label = "fabPulse")
+            val pulseScale by infiniteTransition.animateFloat(
+                initialValue = 1f,
+                targetValue = 1.06f,
+                animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                    animation = androidx.compose.animation.core.tween(1200, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                    repeatMode = androidx.compose.animation.core.RepeatMode.Reverse
+                ),
+                label = "fabScale"
+            )
             FloatingActionButton(
                 onClick = onAddBusiness,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(20.dp)
-                    .navigationBarsPadding(),
+                    .navigationBarsPadding()
+                    .scale(pulseScale),
                 containerColor = colors.primary,
                 contentColor = colors.background,
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(16.dp),
+                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 10.dp, pressedElevation = 14.dp)
             ) {
                              Icon(Icons.Default.Add, contentDescription = AppStrings.get(lang, "Add Business"), modifier = Modifier.size(28.dp))
             }
@@ -445,7 +480,7 @@ private fun BusinessCard(
             .clickable(onClick = onSelect),
         // Matches the selected-category header on the category documents screen.
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        border = BorderStroke(1.dp, Color(0xFFE1E4F5)),
+        border = BorderStroke(1.dp, Color(0xFF9AA3C4)),
         shape = RoundedCornerShape(12.dp)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -533,7 +568,7 @@ private fun BusinessCard(
 
             // ── Divider ──
             Spacer(modifier = Modifier.height(10.dp))
-            HorizontalDivider(color = colors.border.copy(alpha = 0.5f), thickness = 0.5.dp)
+            HorizontalDivider(color = colors.border, thickness = 1.dp)
             Spacer(modifier = Modifier.height(8.dp))
 
             // ── Document Progress ──
@@ -573,7 +608,7 @@ private fun BusinessCard(
                         color = if (progress == 1f) colors.success else colors.primary
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Box(modifier = Modifier.width(56.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(colors.border)) {
+                    Box(modifier = Modifier.width(56.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(colors.border.copy(alpha = 0.6f))) {
                         Box(
                             modifier = Modifier
                                 .fillMaxHeight()

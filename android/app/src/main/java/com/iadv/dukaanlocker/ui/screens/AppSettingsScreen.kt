@@ -34,6 +34,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -82,7 +89,7 @@ fun HelpSupportScreen(
     val scrollState = rememberScrollState()
     Column(modifier = Modifier.fillMaxWidth().background(colors.background).imePadding().verticalScroll(scrollState)) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Contact Card
@@ -496,7 +503,7 @@ fun AboutAppScreen(
     Column(modifier = Modifier.fillMaxWidth().background(colors.background).imePadding().verticalScroll(scrollState)) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             LauncherLogo(modifier = Modifier.size(72.dp))
@@ -512,7 +519,7 @@ fun AboutAppScreen(
             )
 
             Card(
-                modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
                 colors = CardDefaults.cardColors(containerColor = colors.cardBg),
                 border = BorderStroke(1.dp, colors.border),
                 shape = RoundedCornerShape(14.dp)
@@ -539,7 +546,7 @@ fun AboutAppScreen(
 
 @Composable
 private fun DetailRow(title: String, description: String, colors: AppColors) {
-    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
         Text(title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
         Spacer(modifier = Modifier.height(3.dp))
         Text(description, fontSize = 13.sp, lineHeight = 19.sp, color = colors.textSecondary)
@@ -559,7 +566,7 @@ fun FeedbackScreen(
 
     Column(modifier = Modifier.fillMaxWidth().background(colors.background).imePadding()) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(AppStrings.get(lang, "Rate this app"), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
@@ -750,15 +757,15 @@ private fun UserProfileScreen(
         modifier = Modifier.fillMaxWidth().background(colors.background).verticalScroll(scrollState)
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 ProfileAvatar(name = userName, colors = colors, size = 60.dp)
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     userName.ifBlank { AppStrings.get(lang, "User Profile") },
                     fontSize = 20.sp,
@@ -766,7 +773,7 @@ private fun UserProfileScreen(
                     color = colors.textPrimary,
                     textAlign = TextAlign.Center
                 )
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     roleLabel(userRole, lang),
                     fontSize = 12.sp,
@@ -786,7 +793,7 @@ private fun UserProfileScreen(
             ) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)) {
                     ProfileInfoRow(AppStrings.get(lang, "Mobile Number"), userMobile, colors)
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.End) {
                         TextButton(onClick = onEditMobile) {
                             Text(
                                 AppStrings.get(lang, "Edit Mobile Number"),
@@ -797,7 +804,7 @@ private fun UserProfileScreen(
                     }
                     HorizontalDivider(color = colors.border)
                     ProfileInfoRow(AppStrings.get(lang, "Email Address"), userEmail, colors)
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.End) {
                         TextButton(onClick = onEditEmail) {
                             Text(
                                 AppStrings.get(lang, "Edit Email Address"),
@@ -865,7 +872,7 @@ private fun EditContactScreen(
 
     Column(
         modifier = Modifier.fillMaxWidth().background(colors.background)
-            .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 16.dp),
+            .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
@@ -998,6 +1005,8 @@ private fun isStrongPassword(pw: String): Boolean {
     return true
 }
 
+private enum class AppSettingsSub { Main, Profile, ChangePassword, Help, About, Feedback, EditContact }
+
 // ── Main AppSettingsScreen ───────────────────────────────────────────────────
 
 @Composable
@@ -1028,6 +1037,16 @@ fun AppSettingsScreen(
     var contactEditMode by remember { mutableStateOf<String?>(null) }
     var currentEmail by remember(userEmail) { mutableStateOf(userEmail) }
     var currentMobile by remember(userMobile) { mutableStateOf(userMobile) }
+
+    val currentSub = when {
+        contactEditMode != null -> AppSettingsSub.EditContact
+        showUserProfile -> AppSettingsSub.Profile
+        showChangePassword -> AppSettingsSub.ChangePassword
+        showHelpSupport -> AppSettingsSub.Help
+        showAboutApp -> AppSettingsSub.About
+        showFeedback -> AppSettingsSub.Feedback
+        else -> AppSettingsSub.Main
+    }
 
     // A single header owns the whole flow. It stays in place while sub-screens
     // swap in underneath, so there is never a second stacked title, and back
@@ -1061,76 +1080,98 @@ fun AppSettingsScreen(
             }
         }
     ) {
-        if (contactEditMode != null) {
-            EditContactScreen(
-                colors = colors,
-                lang = lang,
-                isEmail = contactEditMode == "EMAIL",
-                currentValue = if (contactEditMode == "EMAIL") currentEmail else currentMobile,
-                vm = vm,
-                onDone = { updated ->
-                    if (contactEditMode == "EMAIL") currentEmail = updated else currentMobile = updated
-                    contactEditMode = null
+        AnimatedContent(
+            targetState = currentSub,
+            transitionSpec = {
+                if (targetState == AppSettingsSub.Main) {
+                    // Back to main list: slide in from left
+                    (slideInHorizontally(animationSpec = tween(320)) { -it } + fadeIn(animationSpec = tween(320))) togetherWith
+                        (slideOutHorizontally(animationSpec = tween(320)) { it / 4 } + fadeOut(animationSpec = tween(320)))
+                } else {
+                    // Into a sub-screen: slide in from right
+                    (slideInHorizontally(animationSpec = tween(320)) { it } + fadeIn(animationSpec = tween(320))) togetherWith
+                        (slideOutHorizontally(animationSpec = tween(320)) { -it / 4 } + fadeOut(animationSpec = tween(320)))
                 }
-            )
-        } else if (showUserProfile) {
-            UserProfileScreen(
-                colors = colors,
-                lang = lang,
-                userName = userName,
-                userMobile = currentMobile,
-                userEmail = currentEmail,
-                userRole = userRole,
-                managerCode = userManagerCode,
-                dlId = userDlId,
-                businessCount = businessCount,
-                appLockEnabled = appLockEnabled,
-                onEditEmail = { contactEditMode = "EMAIL" },
-                onEditMobile = { contactEditMode = "MOBILE" }
-            )
-        } else if (showChangePassword) {
-            VerifyMobileForPasswordChange(
-                colors = colors,
-                lang = lang,
-                onBack = { showChangePassword = false },
-                onDone = { showChangePassword = false }
-            )
-        } else if (showHelpSupport) {
-            HelpSupportScreen(
-                onBack = { showHelpSupport = false },
-                colors = colors,
-                lang = lang,
-                context = context
-            )
-        } else if (showAboutApp) {
-            AboutAppScreen(
-                onBack = { showAboutApp = false },
-                colors = colors,
-                lang = lang
-            )
-        } else if (showFeedback) {
-            FeedbackScreen(
-                onBack = { showFeedback = false },
-                colors = colors,
-                lang = lang,
-                context = context
-            )
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                contentPadding = SettingsListContentPadding,
-                verticalArrangement = Arrangement.spacedBy(SettingsListSpacing)
-            ) {
-                item {
-                    ProfileEntryCard(
-                        userName = userName,
-                        userMobile = userMobile,
-                        userRole = userRole,
+            },
+            label = "appSettingsSubTransition"
+        ) { sub ->
+            when (sub) {
+                AppSettingsSub.EditContact -> {
+                    EditContactScreen(
                         colors = colors,
                         lang = lang,
-                        onClick = { showUserProfile = true }
+                        isEmail = contactEditMode == "EMAIL",
+                        currentValue = if (contactEditMode == "EMAIL") currentEmail else currentMobile,
+                        vm = vm,
+                        onDone = { updated ->
+                            if (contactEditMode == "EMAIL") currentEmail = updated else currentMobile = updated
+                            contactEditMode = null
+                        }
                     )
                 }
+                AppSettingsSub.Profile -> {
+                    UserProfileScreen(
+                        colors = colors,
+                        lang = lang,
+                        userName = userName,
+                        userMobile = currentMobile,
+                        userEmail = currentEmail,
+                        userRole = userRole,
+                        managerCode = userManagerCode,
+                        dlId = userDlId,
+                        businessCount = businessCount,
+                        appLockEnabled = appLockEnabled,
+                        onEditEmail = { contactEditMode = "EMAIL" },
+                        onEditMobile = { contactEditMode = "MOBILE" }
+                    )
+                }
+                AppSettingsSub.ChangePassword -> {
+                    VerifyMobileForPasswordChange(
+                        colors = colors,
+                        lang = lang,
+                        onBack = { showChangePassword = false },
+                        onDone = { showChangePassword = false }
+                    )
+                }
+                AppSettingsSub.Help -> {
+                    HelpSupportScreen(
+                        onBack = { showHelpSupport = false },
+                        colors = colors,
+                        lang = lang,
+                        context = context
+                    )
+                }
+                AppSettingsSub.About -> {
+                    AboutAppScreen(
+                        onBack = { showAboutApp = false },
+                        colors = colors,
+                        lang = lang
+                    )
+                }
+                AppSettingsSub.Feedback -> {
+                    FeedbackScreen(
+                        onBack = { showFeedback = false },
+                        colors = colors,
+                        lang = lang,
+                        context = context
+                    )
+                }
+                AppSettingsSub.Main -> {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                        contentPadding = SettingsListContentPadding,
+                        verticalArrangement = Arrangement.spacedBy(SettingsListSpacing)
+                    ) {
+                        item {
+                            ProfileEntryCard(
+                                userName = userName,
+                                userMobile = userMobile,
+                                userRole = userRole,
+                                colors = colors,
+                                lang = lang,
+                                onClick = { showUserProfile = true }
+                            )
+                        }
 
                 // SECURITY SECTION
                 item {
@@ -1145,7 +1186,7 @@ fun AppSettingsScreen(
                     ) {
                         Column {
                             Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column {
@@ -1180,7 +1221,7 @@ fun AppSettingsScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 16.dp)
+                                    .padding(horizontal = 16.dp, vertical = 20.dp)
                                     .clickable { showChangePassword = true },
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -1217,7 +1258,7 @@ fun AppSettingsScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 16.dp)
+                                    .padding(horizontal = 16.dp, vertical = 20.dp)
                                     .clickable { showHelpSupport = true },
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -1232,7 +1273,7 @@ fun AppSettingsScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 16.dp)
+                                    .padding(horizontal = 16.dp, vertical = 20.dp)
                                     .clickable { showAboutApp = true },
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -1262,7 +1303,7 @@ fun AppSettingsScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 16.dp)
+                                    .padding(horizontal = 16.dp, vertical = 20.dp)
                                     .clickable { showFeedback = true },
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -1282,6 +1323,8 @@ fun AppSettingsScreen(
                             }
                         }
                     }
+                }
+            }
                 }
             }
         }

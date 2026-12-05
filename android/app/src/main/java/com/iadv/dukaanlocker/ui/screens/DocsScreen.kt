@@ -83,11 +83,11 @@ fun DocsScreen(
             color = colors.headerBar,
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 8.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 CircularBackButton(onClick = onBack)
-                Column(modifier = Modifier.weight(1f).padding(start = 4.dp, end = 12.dp)) {
+                Column(modifier = Modifier.weight(1f).padding(start = 12.dp, end = 12.dp)) {
                     Text(
                         AppStrings.get(lang, "Documents"),
                         fontSize = 20.sp,

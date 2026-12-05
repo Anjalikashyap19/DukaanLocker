@@ -29,13 +29,13 @@ import com.iadv.dukaanlocker.ui.theme.LocalAppColors
 private val SHEET_CORNER_RADIUS = 32.dp
 
 /** Gap between the title bar and the content sheet, where the curve shows. */
-private val HEADER_CURVE_GAP = 2.dp
+private val HEADER_CURVE_GAP = 0.dp
 
 /** Vertical rhythm shared by the Settings and App Settings lists. The bottom
  * inset also clears the floating bottom navigation bar on the Settings tab.
  */
 val SettingsListSpacing = 12.dp
-val SettingsListContentPadding = PaddingValues(top = 16.dp, bottom = 40.dp)
+val SettingsListContentPadding = PaddingValues(top = 8.dp, bottom = 40.dp)
 
 /** One flat colour equal to [tint] painted over [base], for surfaces that cannot
  * blend their own background (the status-bar strip paints a single colour).
@@ -78,12 +78,12 @@ fun CurvedSettingsScaffold(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 68.dp)
-                .padding(horizontal = 8.dp),
+                .heightIn(min = 60.dp)
+                .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             CircularBackButton(onClick = onBack)
-            Column(modifier = Modifier.weight(1f).padding(start = 4.dp, end = 12.dp)) {
+            Column(modifier = Modifier.weight(1f).padding(start = 12.dp, end = 12.dp)) {
                 Text(
                     title,
                     fontSize = 20.sp,

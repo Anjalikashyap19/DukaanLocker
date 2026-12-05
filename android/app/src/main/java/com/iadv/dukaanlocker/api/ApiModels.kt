@@ -16,6 +16,11 @@ data class LoginRequest(
     @SerializedName("password") val password: String
 )
 
+data class MobileLoginRequest(
+    @SerializedName("mobileNumber") val mobileNumber: String,
+    @SerializedName("password") val password: String
+)
+
 data class AuthResponse(
     @SerializedName("token") val token: String,
     @SerializedName("tokenType") val tokenType: String,

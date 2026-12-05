@@ -31,15 +31,15 @@ fun CircularBackButton(
 
     Box(
         modifier = modifier
-            .size(48.dp)
+            .size(40.dp)
             .background(colors.primary.copy(alpha = 0.10f), CircleShape),
         contentAlignment = Alignment.Center
     ) {
-        IconButton(onClick = onClick, modifier = Modifier.size(44.dp)) {
+        IconButton(onClick = onClick, modifier = Modifier.size(36.dp)) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = AppStrings.get(lang, "Back"),
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(18.dp),
                 tint = colors.primary
             )
         }

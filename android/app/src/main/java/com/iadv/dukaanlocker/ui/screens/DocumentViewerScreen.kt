@@ -259,7 +259,7 @@ fun DocumentViewerScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth().heightIn(min = 68.dp)
-                        .padding(horizontal = 8.dp),
+                        .padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     CircularBackButton(onClick = onBack)
@@ -270,7 +270,7 @@ fun DocumentViewerScreen(
                         color = colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).padding(start = 4.dp)
+                        modifier = Modifier.weight(1f).padding(start = 12.dp)
                     )
                 }
             }
@@ -357,7 +357,7 @@ fun DocumentViewerScreen(
                         }
 
                         if (pageInfos.size > 1) {
-                            Surface(modifier = Modifier.fillMaxWidth(), shadowElevation = 4.dp) {
+                            Surface(modifier = Modifier.fillMaxWidth(), color = colors.headerBar) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                                     horizontalArrangement = Arrangement.SpaceEvenly,
@@ -375,7 +375,10 @@ fun DocumentViewerScreen(
                                         enabled = currentPage > 0,
                                         modifier = Modifier.weight(1f),
                                         colors = ButtonDefaults.buttonColors(
-                                            containerColor = if (currentPage > 0) colors.primary else colors.border
+                                            containerColor = if (currentPage > 0) colors.primary else colors.primary.copy(alpha = 0.35f),
+                                            contentColor = colors.background,
+                                            disabledContainerColor = colors.primary.copy(alpha = 0.35f),
+                                            disabledContentColor = colors.background
                                         )
                                      ) { Text(AppStrings.get(lang, "Previous")) }
 
@@ -393,7 +396,10 @@ fun DocumentViewerScreen(
                                         enabled = currentPage < pageInfos.size - 1,
                                         modifier = Modifier.weight(1f),
                                         colors = ButtonDefaults.buttonColors(
-                                            containerColor = if (currentPage < pageInfos.size - 1) colors.primary else colors.border
+                                            containerColor = if (currentPage < pageInfos.size - 1) colors.primary else colors.primary.copy(alpha = 0.35f),
+                                            contentColor = colors.background,
+                                            disabledContainerColor = colors.primary.copy(alpha = 0.35f),
+                                            disabledContentColor = colors.background
                                         )
                                      ) { Text(AppStrings.get(lang, "Next")) }
                                 }

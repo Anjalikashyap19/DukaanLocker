@@ -200,11 +200,11 @@ fun AddBusinessScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth().heightIn(min = 68.dp)
-                    .padding(horizontal = 8.dp),
+                    .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 CircularBackButton(onClick = onCancel)
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(12.dp))
                 Text(
                     text = if (initial == null) AppStrings.get(lang, "Add New Business") else AppStrings.get(lang, "Edit Business"),
                     fontSize = 20.sp,

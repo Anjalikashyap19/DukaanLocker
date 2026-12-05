@@ -14,6 +14,7 @@ import com.iadv.dukaanlocker.ui.components.SkeletonManagerCard
 import com.iadv.dukaanlocker.ui.components.EmptyStateView
 import androidx.compose.material.icons.Icons
 import com.iadv.dukaanlocker.ui.components.CircularBackButton
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ArrowDropUp
 import androidx.compose.material.icons.filled.Check
@@ -71,11 +72,11 @@ fun ManageManagersScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth().heightIn(min = 68.dp)
-                    .padding(horizontal = 8.dp),
+                    .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 CircularBackButton(onClick = onBack)
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(AppStrings.get(lang, "Manage Managers"), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
                     Text(
@@ -90,7 +91,7 @@ fun ManageManagersScreen(
                     shape = RoundedCornerShape(10.dp),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                 ) {
-                    Icon(Icons.Default.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(AppStrings.get(lang, "Add"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 }

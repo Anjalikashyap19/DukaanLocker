@@ -9,7 +9,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -83,7 +82,7 @@ fun LoginScreen(
     onMobileLoginTap: () -> Unit = {},
     onMobileLoginByPassword: (String, String, (Boolean, String?) -> Unit) -> Unit = { _, _, onResult -> onResult(false, null) },
     onMobileLoginSendOtp: (String, (Boolean, String?, MobileLoginSendOtpResponse?) -> Unit) -> Unit = { _, _ -> },
-    onMobileLoginVerifyAndSetPassword: (String, String, String, String, String, (Boolean, String?) -> Unit) -> Unit = { _, _, _, _, _, _ -> }
+    onMobileLoginVerifyAndSetPassword: (String, String, String, String, (Boolean, String?) -> Unit) -> Unit = { _, _, _, _, _ -> }
 ) {
     val colors = LocalAppColors.current
     val lang = LocalAppLanguage.current
@@ -201,7 +200,7 @@ var isCheckingEmail by remember { mutableStateOf(false) }
                 modifier = Modifier.align(Alignment.TopStart)
             )
             Text(
-                text = AppStrings.get(lang, "Sign In"),
+                text = AppStrings.get(lang, "Login"),
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
                 color = colors.textPrimary,
@@ -219,9 +218,9 @@ var isCheckingEmail by remember { mutableStateOf(false) }
             transitionSpec = {
                 val forward = targetState != null
                 val enter = slideInHorizontally(
-                    animationSpec = tween(220, easing = FastOutSlowInEasing)
-                ) { width -> if (forward) width / 12 else -width / 12 } + fadeIn(
-                    animationSpec = tween(180, easing = FastOutSlowInEasing)
+                    animationSpec = tween(280, easing = FastOutSlowInEasing)
+                ) { width -> if (forward) width else -width } + fadeIn(
+                    animationSpec = tween(240, easing = FastOutSlowInEasing)
                 )
                 val exit = fadeOut(
                     animationSpec = tween(120, easing = FastOutLinearInEasing)
@@ -469,12 +468,12 @@ var isCheckingEmail by remember { mutableStateOf(false) }
         exit = fadeOut(animationSpec = tween(150))
     ) {
         Box(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().imePadding(),
             contentAlignment = Alignment.Center
         ) {
             // Backdrop behind the dialog at 90% opacity, in the same faded theme
             // blue as the sign-in footer's pre-login band instead of plain white.
-            val backdropColor = lerp(colors.background, colors.primary, 0.10f).copy(alpha = 0.9f)
+            val backdropColor = lerp(colors.background, colors.primary, 0.10f).copy(alpha = 0.55f)
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -485,10 +484,8 @@ var isCheckingEmail by remember { mutableStateOf(false) }
             // Dialog card — Material Design: rounded corners, constrained width
             Column(
                 modifier = Modifier
-                    .fillMaxWidth(0.88f)
-                    .padding(24.dp)
-                    .padding(bottom = 24.dp)
-                    .imePadding()
+                    .fillMaxWidth(0.9f)
+                    .padding(20.dp)
                     .background(colors.cardBg, RoundedCornerShape(20.dp))
                     .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,

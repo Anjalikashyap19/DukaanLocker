@@ -56,7 +56,6 @@ fun SettingsScreen(
 
     CurvedSettingsScaffold(
         title = AppStrings.get(lang, "Settings"),
-        subtitle = AppStrings.get(lang, "Account & preferences"),
         onBack = onBack
     ) {
         LazyColumn(
