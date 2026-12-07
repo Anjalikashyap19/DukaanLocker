@@ -59,7 +59,12 @@ let verifiedMobile = '';
 function setMsg(el, msg, ok){ el.textContent = msg || ''; el.className = 'msg ' + (ok ? 'ok' : 'err'); }
 
 async function init(){
-  if(!token){ setMsg(statusEl, 'Invalid setup link.', false); return; }
+  const state = new URLSearchParams(location.search).get('state') || '';
+  if(!token){
+    if(state === 'already'){ setMsg(statusEl, 'This account is already set up. Please log in from the app.', true); return; }
+    if(state === 'not-found'){ setMsg(statusEl, 'Account is not ready yet. Please try after some time.', false); return; }
+    setMsg(statusEl, 'Invalid setup link.', false); return;
+  }
   try {
     const r = await fetch('/api/account-setup/resolve?t=' + encodeURIComponent(token));
     const d = await r.json().catch(()=>({}));

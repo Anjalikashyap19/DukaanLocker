@@ -39,6 +39,10 @@ import com.iadv.dukaanlocker.ui.theme.TypeScale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlin.math.min
 import android.util.Log
 import androidx.compose.material.icons.Icons
 import com.iadv.dukaanlocker.ui.components.CircularBackButton
@@ -75,6 +79,8 @@ fun DocumentViewerScreen(
     var currentPage by remember { mutableIntStateOf(0) }
     var pdfFile by remember { mutableStateOf<File?>(null) }
     var renderedPages by remember { mutableStateOf<Map<Int, Bitmap>>(emptyMap()) }
+    val renderingPages = remember { mutableSetOf<Int>() }
+    val renderMutex = remember { Mutex() }
 
     DisposableEffect(documentId) {
         onDispose {
@@ -206,24 +212,44 @@ fun DocumentViewerScreen(
     }
 
     fun renderPageIfNeeded(pageIndex: Int) {
-        if (renderedPages.containsKey(pageIndex)) return
-        val file = pdfFile ?: return
         if (pageIndex < 0 || pageIndex >= pageInfos.size) return
+        if (renderedPages.containsKey(pageIndex)) return
+        if (!renderingPages.add(pageIndex)) return
+        val file = pdfFile ?: run {
+            renderingPages.remove(pageIndex)
+            return
+        }
 
         coroutineScope.launch {
-            val bitmap = withContext(Dispatchers.IO) {
-                renderSinglePage(file, pageIndex)
-            }
-            if (bitmap != null) {
-                renderedPages = renderedPages + (pageIndex to bitmap)
+            try {
+                var bitmap: Bitmap? = null
+                var attempt = 0
+                // PdfRenderer is not safe to use from several threads at once and
+                // bursts of parallel renders (fast scrolling) could fail and leave a
+                // page stuck on its spinner. Serialize through a mutex and retry once.
+                while (bitmap == null && attempt < 2) {
+                    bitmap = renderMutex.withLock {
+                        withContext(Dispatchers.IO) { renderSinglePage(file, pageIndex) }
+                    }
+                    attempt++
+                    if (bitmap == null && attempt < 2) kotlinx.coroutines.delay(150L)
+                }
+                val rendered = bitmap
+                if (rendered != null && !rendered.isRecycled) {
+                    renderedPages = renderedPages + (pageIndex to rendered)
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Log.e(TAG, "Error rendering page ${pageIndex + 1}", e)
+            } finally {
+                renderingPages.remove(pageIndex)
             }
         }
     }
 
-    fun recycleDistantPages(current: Int) {
-        val toRecycle = renderedPages.keys.filter { page ->
-            page < current - MAX_RENDERED_BEHIND || page > current + MAX_RENDERED_AHEAD
-        }
+    fun retainOnlyPages(keep: Set<Int>) {
+        val toRecycle = renderedPages.keys.filter { it !in keep }
         if (toRecycle.isNotEmpty()) {
             val newMap = renderedPages.toMutableMap()
             toRecycle.forEach { page ->
@@ -233,18 +259,6 @@ fun DocumentViewerScreen(
             }
             renderedPages = newMap
         }
-    }
-
-    LaunchedEffect(currentPage, pageInfos.size) {
-        if (pageInfos.isEmpty()) return@LaunchedEffect
-        renderPageIfNeeded(currentPage)
-        for (i in 1..MAX_RENDERED_AHEAD) {
-            renderPageIfNeeded(currentPage + i)
-        }
-        for (i in 1..MAX_RENDERED_BEHIND) {
-            renderPageIfNeeded(currentPage - i)
-        }
-        recycleDistantPages(currentPage)
     }
 
     Scaffold(
@@ -325,6 +339,50 @@ fun DocumentViewerScreen(
                 else -> {
                     Column(modifier = Modifier.fillMaxSize()) {
                         val listState = rememberLazyListState()
+
+                        // Keep currentPage in sync with what is actually on screen.
+                        // Previously only the Previous/Next buttons changed currentPage,
+                        // so pages reached by scrolling past the initial render window
+                        // (currentPage + MAX_RENDERED_AHEAD) were never rendered and sat
+                        // on the loading spinner until the user tapped Next/Previous.
+                        val firstVisiblePage by remember(pageInfos) {
+                            derivedStateOf {
+                                val lastIndex = (pageInfos.size - 1).coerceAtLeast(0)
+                                listState.firstVisibleItemIndex.coerceIn(0, lastIndex)
+                            }
+                        }
+                        LaunchedEffect(firstVisiblePage) {
+                            if (pageInfos.isNotEmpty()) {
+                                currentPage = firstVisiblePage
+                            }
+                        }
+
+                        // Render whatever is actually visible in the list (plus a small
+                        // prefetch window). Keying off the real viewport instead of just
+                        // currentPage guarantees a page can never sit on the spinner while
+                        // the user is looking at it, however they reached it.
+                        LaunchedEffect(listState, pageInfos, pdfFile) {
+                            if (pageInfos.isEmpty() || pdfFile == null) return@LaunchedEffect
+                            snapshotFlow {
+                                val visible = listState.layoutInfo.visibleItemsInfo
+                                if (visible.isEmpty()) {
+                                    listOf(currentPage)
+                                } else {
+                                    val first = visible.first().index
+                                    val last = visible.last().index
+                                    val from = maxOf(0, first - MAX_RENDERED_BEHIND)
+                                    val to = min(pageInfos.size - 1, last + MAX_RENDERED_AHEAD)
+                                    (from..to).toList()
+                                }
+                            }
+                                .distinctUntilChanged()
+                                .collect { indices ->
+                                    if (indices.isEmpty()) return@collect
+                                    Log.d(TAG, "Visible pages=$indices -> rendering")
+                                    indices.forEach { renderPageIfNeeded(it) }
+                                    retainOnlyPages(indices.toSet())
+                                }
+                        }
 
                         LazyColumn(
                             state = listState,
@@ -463,41 +521,48 @@ private fun getPdfPageInfos(pdfFile: File): List<PdfPageInfo> {
 }
 
 private fun renderSinglePage(pdfFile: File, pageIndex: Int): Bitmap? {
+    var fileDescriptor: ParcelFileDescriptor? = null
+    var pdfRenderer: PdfRenderer? = null
+    var page: PdfRenderer.Page? = null
+    var bitmap: Bitmap? = null
     return try {
-        val fileDescriptor = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY)
-        val pdfRenderer = PdfRenderer(fileDescriptor)
+        fileDescriptor = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY)
+        pdfRenderer = PdfRenderer(fileDescriptor)
 
-        if (pageIndex >= pdfRenderer.pageCount) {
-            pdfRenderer.close()
-            fileDescriptor.close()
+        if (pageIndex < 0 || pageIndex >= pdfRenderer.pageCount) {
             return null
         }
 
-        val page = pdfRenderer.openPage(pageIndex)
+        page = pdfRenderer.openPage(pageIndex)
 
-        val scaleFactor = when {
-            page.width > 1000 -> 2.5f
-            page.width > 500 -> 3.0f
-            else -> 3.5f
+        // Target a readable width but bound the total pixel area so tall or scanned
+        // pages cannot allocate tens of megabytes and fail, which previously left
+        // the page stuck on its loading spinner.
+        val targetWidth = 1500f
+        val scale = (targetWidth / page.width).coerceIn(1.5f, 4f)
+        var width = (page.width * scale).toInt().coerceAtLeast(1)
+        var height = (page.height * scale).toInt().coerceAtLeast(1)
+        val maxPixels = 4_500_000L
+        if (width.toLong() * height > maxPixels) {
+            val factor = kotlin.math.sqrt(maxPixels.toDouble() / (width.toDouble() * height))
+            width = (width * factor).toInt().coerceAtLeast(1)
+            height = (height * factor).toInt().coerceAtLeast(1)
         }
 
-        val bitmap = Bitmap.createBitmap(
-            (page.width * scaleFactor).toInt().coerceAtMost(2400),
-            (page.height * scaleFactor).toInt().coerceAtMost(3400),
-            Bitmap.Config.ARGB_8888
-        )
+        bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         bitmap.eraseColor(android.graphics.Color.WHITE)
 
         page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-        Log.d(TAG, "Rendered page ${pageIndex + 1}")
-
-        page.close()
-        pdfRenderer.close()
-        fileDescriptor.close()
+        Log.d(TAG, "Rendered page ${pageIndex + 1} (${width}x$height)")
 
         bitmap
-    } catch (e: Exception) {
+    } catch (e: Throwable) {
+        bitmap?.let { if (!it.isRecycled) it.recycle() }
         Log.e(TAG, "Error rendering page ${pageIndex + 1}", e)
         null
+    } finally {
+        try { page?.close() } catch (_: Throwable) {}
+        try { pdfRenderer?.close() } catch (_: Throwable) {}
+        try { fileDescriptor?.close() } catch (_: Throwable) {}
     }
 }
