@@ -300,7 +300,7 @@ fun SettingsScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = colors.error),
                     shape = RoundedCornerShape(8.dp)
                 ) {
-                    Text(AppStrings.get(lang, "Logout"), color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(AppStrings.get(lang, "Logout"), color = colors.textOnPrimary, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {

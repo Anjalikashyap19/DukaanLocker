@@ -2,6 +2,7 @@ package com.iadv.dukaanlocker.ui.screens
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -25,8 +26,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -53,23 +58,23 @@ sealed class BottomNavItem(
 fun BottomNavBar(
     currentTab: BottomTab,
     onNavigate: (BottomTab) -> Unit,
-    isDarkTheme: Boolean = true,
     showTeam: Boolean = true
 ) {
     val colors = LocalAppColors.current
     val language = LocalAppLanguage.current
+    val isDark = colors.isDark
 
-    // Premium blue (BrandDark) for the bottom nav container in light mode only.
-    // In dark mode the existing card background is used.
-    val navContainerColor = if (isDarkTheme) colors.cardBg else BrandDark
-
-    // Contrast colors for the premium blue container: white for selected,
-    // semi-transparent white for unselected so the nav bar stays readable.
-    val selectedIconColor = if (isDarkTheme) colors.primary else Color.White
-    val unselectedIconColor = if (isDarkTheme) colors.textSecondary.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.70f)
-    val selectedTextColor = if (isDarkTheme) colors.primary else Color.White
-    val unselectedTextColor = if (isDarkTheme) colors.textSecondary.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.70f)
-    val pillColor = if (isDarkTheme) colors.primary.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.20f)
+    // Light mode keeps the premium blue bar with white labels. Dark mode uses
+    // the card surface and marks the selected tab with the pale gold accent.
+    val navContainerColor = if (isDark) colors.cardBg else BrandDark
+    val selectedIconColor = if (isDark) PaleGold else Color.White
+    val unselectedIconColor = if (isDark) colors.textSecondary.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.70f)
+    val selectedTextColor = if (isDark) PaleGold else Color.White
+    val unselectedTextColor = if (isDark) colors.textSecondary.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.70f)
+    // Dark mode shows the selected tab as a faint gold pill, so the warm
+    // accent carries the selection without a bright plate.
+    val pillColor = if (isDark) PaleGold.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.20f)
+    val spotlightColor = if (isDark) PaleGold else Color.White
 
     val items = buildList {
         add(BottomNavItem.Home)
@@ -92,8 +97,8 @@ fun BottomNavBar(
                 .shadow(
                     elevation = 10.dp,
                     shape = RoundedCornerShape(22.dp),
-                    ambientColor = if (isDarkTheme) Color.Black.copy(alpha = 0.35f) else Color.Black.copy(alpha = 0.25f),
-                    spotColor = if (isDarkTheme) Color.Black.copy(alpha = 0.35f) else Color.Black.copy(alpha = 0.25f)
+                    ambientColor = Color.Black.copy(alpha = if (isDark) 0.35f else 0.25f),
+                    spotColor = Color.Black.copy(alpha = if (isDark) 0.35f else 0.25f)
                 ),
             colors = CardDefaults.cardColors(
                 containerColor = navContainerColor
@@ -101,7 +106,7 @@ fun BottomNavBar(
             shape = RoundedCornerShape(22.dp),
             border = BorderStroke(
                 1.dp,
-                if (isDarkTheme) colors.border else BrandDark.copy(alpha = 0.3f)
+                if (isDark) colors.border else BrandDark.copy(alpha = 0.3f)
             )
         ) {
             Row(
@@ -127,6 +132,14 @@ fun BottomNavBar(
                         animationSpec = tween(200, easing = FastOutSlowInEasing),
                         label = "navPill"
                     )
+                    // Spotlight: a soft glow that fades in behind the selected
+                    // tab. White in light mode (kept low so the white label
+                    // stays readable), pale gold in dark mode.
+                    val spotlightAlpha by animateFloatAsState(
+                        targetValue = if (!isSelected) 0f else if (isDark) 0.45f else 0.28f,
+                        animationSpec = tween(260, easing = FastOutSlowInEasing),
+                        label = "navSpotlight"
+                    )
 
                     Column(
                         modifier = Modifier
@@ -134,7 +147,48 @@ fun BottomNavBar(
                             .clip(RoundedCornerShape(14.dp))
                             .clickable { onNavigate(item.tab) }
                             .background(pillColor)
-                            .heightIn(min = 48.dp)
+                            .drawBehind {
+                                if (spotlightAlpha <= 0f) return@drawBehind
+                                val w = size.width
+                                val h = size.height
+
+                                // A soft bloom just under the top edge.
+                                val bloom = w * 1.10f
+                                drawCircle(
+                                    brush = Brush.radialGradient(
+                                        colors = listOf(
+                                            spotlightColor.copy(alpha = spotlightAlpha * 0.70f),
+                                            Color.Transparent
+                                        ),
+                                        center = Offset(w / 2f, 0f),
+                                        radius = bloom
+                                    ),
+                                    radius = bloom,
+                                    center = Offset(w / 2f, 0f)
+                                )
+
+                                // The beam: narrow at the top, wide at the bottom.
+                                val cone = Path().apply {
+                                    moveTo(w * 0.34f, 0f)
+                                    lineTo(w * 0.66f, 0f)
+                                    lineTo(w, h)
+                                    lineTo(0f, h)
+                                    close()
+                                }
+                                drawPath(
+                                    path = cone,
+                                    brush = Brush.verticalGradient(
+                                        colors = listOf(
+                                            spotlightColor.copy(alpha = spotlightAlpha * 0.85f),
+                                            spotlightColor.copy(alpha = spotlightAlpha * 0.30f),
+                                            Color.Transparent
+                                        ),
+                                        startY = 0f,
+                                        endY = h
+                                    )
+                                )
+                            }
+                            .heightIn(min = 54.dp)
                             .padding(vertical = 5.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
@@ -148,7 +202,7 @@ fun BottomNavBar(
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = AppStrings.get(language, item.labelKey),
-                            fontSize = 9.sp,
+                            fontSize = 11.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             color = textColor
                         )

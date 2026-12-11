@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.iadv.dukaanlocker.ui.components.appBackground
 import com.iadv.dukaanlocker.ToastType
 import com.iadv.dukaanlocker.api.*
 import com.iadv.dukaanlocker.ui.navigation.BottomTab
@@ -226,7 +227,9 @@ fun DukaanLockerApp(
     // Each screen declares its tone (see [topBarTone]); this maps the closed set
     // to colours, so new screens never add a branch here.
     val statusBarTarget = when (state.currentScreen.topBarTone) {
-        TopBarTone.SolidPrimary -> appColors.primary
+        // The landing navbar is the card surface in dark mode, so the strip
+        // follows it instead of staying a solid blue band.
+        TopBarTone.SolidPrimary -> if (isDarkTheme) appColors.cardBg else appColors.primary
         TopBarTone.PageBackground -> appColors.background
         TopBarTone.HeaderTint -> headerBarOver(appColors, appColors.background)
     }
@@ -859,7 +862,7 @@ BackHandler(
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .background(colors.background),
+                                    .appBackground(colors),
                                 contentAlignment = Alignment.TopStart
                             ) {
                                 BackHandler(enabled = true) {
@@ -876,7 +879,7 @@ BackHandler(
                         // ── Loading overlay ──
                         if (state.isLoading) {
                             Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator(color = if (isDarkTheme) Color.White else Color(0xFF2563EB))
+                                CircularProgressIndicator(color = appColors.primary)
                             }
                         }
 
@@ -926,7 +929,7 @@ BackHandler(
                                 // instead of opening a dialog that can never finish.
                                 AlertDialog(
                                     onDismissRequest = { vm.dismissFetchDialog() },
-                                    containerColor = if (isDarkTheme) Color(0xFF1E293B) else Color.White,
+                                    containerColor = if (isDarkTheme) SurfaceDark else Color.White,
                                     shape = RoundedCornerShape(20.dp),
                                     title = {
                                         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
@@ -938,7 +941,7 @@ BackHandler(
                                     text = {
                                         Text(
                                             "We are unable to serve this service currently.\nAuto-fetch for ${fetchDoc.name} will be available soon.",
-                                            color = if (isDarkTheme) Color(0xFF94A3B8) else Color(0xFF64748B),
+                                            color = if (isDarkTheme) TextSecondaryDark else Color(0xFF64748B),
                                             textAlign = TextAlign.Center,
                                             modifier = Modifier.fillMaxWidth()
                                         )
@@ -969,7 +972,7 @@ BackHandler(
                         if (state.showAppUnlockFailedDialog) {
                             AlertDialog(
                                 onDismissRequest = { vm.updateState { it.copy(showAppUnlockFailedDialog = false, showAppUnlockPrompt = true) } },
-                                containerColor = if (isDarkTheme) Color(0xFF1E293B) else Color.White,
+                                containerColor = if (isDarkTheme) SurfaceDark else Color.White,
                                 shape = RoundedCornerShape(20.dp),
                                 title = {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
@@ -978,7 +981,28 @@ BackHandler(
                                         Text("Authentication Failed", fontWeight = FontWeight.Bold, color = if (isDarkTheme) Color.White else Color.Black)
                                     }
                                 },
-                                text = { Text("Authentication failed. Please try again.", color = if (isDarkTheme) Color(0xFF94A3B8) else Color(0xFF64748B), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
+                                text = {
+                                    // Dark mode has no red, so the failure sits on the
+                                    // solid light plate with dark text: the loudest
+                                    // treatment the six palette colours allow.
+                                    Text(
+                                        "Authentication failed. Please try again.",
+                                        color = if (isDarkTheme) BgDark else Color(0xFF64748B),
+                                        fontWeight = FontWeight.Medium,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .then(
+                                                if (isDarkTheme) {
+                                                    Modifier
+                                                        .background(TextPrimaryDark, RoundedCornerShape(10.dp))
+                                                        .padding(vertical = 10.dp, horizontal = 12.dp)
+                                                } else {
+                                                    Modifier
+                                                }
+                                            )
+                                    )
+                                },
                                 confirmButton = {
                                     Button(onClick = { vm.updateState { it.copy(showAppUnlockFailedDialog = false, showAppUnlockPrompt = true) } }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)) {
                                         Text("Try Again", fontWeight = FontWeight.Bold)
@@ -992,10 +1016,10 @@ BackHandler(
                         if (state.showBiometricLoginFailedDialog) {
                             AlertDialog(
                                 onDismissRequest = { vm.updateState { it.copy(showBiometricLoginFailedDialog = false) } },
-                                containerColor = if (isDarkTheme) Color(0xFF1E293B) else Color.White,
+                                containerColor = if (isDarkTheme) SurfaceDark else Color.White,
                                 shape = RoundedCornerShape(20.dp),
                                 title = { Text("Biometric Login Unavailable", fontWeight = FontWeight.Bold, color = if (isDarkTheme) Color.White else Color.Black) },
-                                text = { Text("Please sign in with your email and password.", color = if (isDarkTheme) Color(0xFF94A3B8) else Color(0xFF64748B), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
+                                text = { Text("Please sign in with your email and password.", color = if (isDarkTheme) TextSecondaryDark else Color(0xFF64748B), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
                                 confirmButton = {
                                     Button(onClick = { vm.updateState { it.copy(showBiometricLoginFailedDialog = false) } }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)) {
                                         Text("OK", fontWeight = FontWeight.Bold)
@@ -1010,7 +1034,7 @@ BackHandler(
                             val order = state.renewalSuccessOrder!!
                             AlertDialog(
                                 onDismissRequest = { vm.dismissRenewalSuccess() },
-                                containerColor = if (isDarkTheme) Color(0xFF1E293B) else Color.White,
+                                containerColor = if (isDarkTheme) SurfaceDark else Color.White,
                                 shape = RoundedCornerShape(20.dp),
                                 title = {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
@@ -1023,8 +1047,20 @@ BackHandler(
                                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                                         Text(
                                             "Your license will be uploaded to your Dukaan Locker within 24 hours.",
-                                            color = if (isDarkTheme) Color(0xFF94A3B8) else Color(0xFF64748B),
-                                            textAlign = TextAlign.Center
+                                            color = if (isDarkTheme) TextPrimaryDark else Color(0xFF64748B),
+                                            textAlign = TextAlign.Center,
+                                            // A confirmation reads as an inset panel in dark mode.
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .then(
+                                                    if (isDarkTheme) {
+                                                        Modifier
+                                                            .background(BgDark, RoundedCornerShape(10.dp))
+                                                            .padding(vertical = 10.dp, horizontal = 12.dp)
+                                                    } else {
+                                                        Modifier
+                                                    }
+                                                )
                                         )
                                         if (!order.dlId.isNullOrBlank()) {
                                             Spacer(modifier = Modifier.height(12.dp))
@@ -1036,7 +1072,7 @@ BackHandler(
                                             Text(
                                                 "Use this DL ID to find your locker folder",
                                                 fontSize = 12.sp,
-                                                color = if (isDarkTheme) Color(0xFF94A3B8) else Color(0xFF64748B),
+                                                color = if (isDarkTheme) TextSecondaryDark else Color(0xFF64748B),
                                                 textAlign = TextAlign.Center
                                             )
                                         }
@@ -1094,7 +1130,6 @@ BackHandler(
                                 }
                                 vm.setBottomTab(tab)
                             },
-                            isDarkTheme = isDarkTheme,
                             showTeam = state.currentUserRole != "MANAGER"
                         )
                     }

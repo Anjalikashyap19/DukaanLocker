@@ -205,7 +205,7 @@ fun RenewalPaymentScreen(
                         if (years == 1) "1 Year" else "$years Years",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (selected) Color.White else colors.textPrimary,
+                        color = if (selected) colors.textOnPrimary else colors.textPrimary,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.align(Alignment.Center)
                     )
@@ -310,11 +310,11 @@ fun RenewalPaymentScreen(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.Payment, contentDescription = null, tint = Color(0xFFFFFFFF), modifier = Modifier.size(20.dp))
+                    Icon(Icons.Default.Payment, contentDescription = null, tint = colors.textOnPrimary, modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         "Calculate Quote",
-                        fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFFFFF)
+                        fontSize = 16.sp, fontWeight = FontWeight.Bold, color = colors.textOnPrimary
                     )
                 }
             }
@@ -371,11 +371,11 @@ fun RenewalPaymentScreen(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.Payment, contentDescription = null, tint = Color(0xFFFFFFFF), modifier = Modifier.size(20.dp))
+                    Icon(Icons.Default.Payment, contentDescription = null, tint = colors.textOnPrimary, modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         "Pay \u20B9${formatAmount(result?.breakdown?.totalAmount)}",
-                        fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFFFFF)
+                        fontSize = 16.sp, fontWeight = FontWeight.Bold, color = colors.textOnPrimary
                     )
                 }
             }
@@ -406,7 +406,7 @@ fun RenewalPaymentScreen(
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = colors.primary)
                 ) {
-                    Text("Done", fontWeight = FontWeight.Bold, color = Color(0xFFFFFFFF))
+                    Text("Done", fontWeight = FontWeight.Bold, color = colors.textOnPrimary)
                 }
             }
         }

@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import com.iadv.dukaanlocker.ui.components.appBackground
 import com.iadv.dukaanlocker.ui.components.CircularBackButton
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
@@ -105,7 +106,7 @@ fun FssaComplianceScreen(
     var showFilingForm by remember { mutableStateOf(false) }
     var filingShopId by remember { mutableStateOf<Long?>(null) }
 
-    Column(modifier = Modifier.fillMaxSize().background(colors.background)) {
+    Column(modifier = Modifier.fillMaxSize().appBackground(colors)) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = colors.headerBar,
@@ -330,8 +331,8 @@ private fun FssaComplianceCard(
         isOverdue -> colors.error
         else -> colors.warning
     }
-    val container = if (isOverdue) colors.error.copy(alpha = 0.10f) else colors.cardBg
-    val border = if (isOverdue) colors.error.copy(alpha = 0.35f) else colors.border
+    val container = if (isOverdue) colors.alertPanel else colors.cardBg
+    val border = if (isOverdue) colors.alertPanelBorder else colors.border
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -505,7 +506,7 @@ private fun StatusPill(label: String, color: Color) {
     ) {
         Text(
             text = label,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             color = color,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -523,7 +524,7 @@ private fun FineRow(label: String, detail: String, amount: String) {
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(label, fontSize = 13.sp, color = colors.textPrimary, fontWeight = FontWeight.Medium)
-            Text(detail, fontSize = 11.sp, color = colors.textSecondary)
+            Text(detail, fontSize = 12.sp, color = colors.textSecondary)
         }
         Text(amount, fontSize = 14.sp, color = colors.textPrimary, fontWeight = FontWeight.SemiBold)
     }

@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.iadv.dukaanlocker.ui.components.appBackground
 import com.iadv.dukaanlocker.api.ApiClient
 import com.iadv.dukaanlocker.api.StreamDocumentRequest
 import com.iadv.dukaanlocker.api.ViewDocumentRequest
@@ -294,7 +295,7 @@ fun DocumentViewerScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .background(colors.background)
+                .appBackground(colors)
         ) {
             when {
                 isLoading -> {

@@ -2,6 +2,7 @@ package com.iadv.dukaanlocker.ui.theme
 
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 // ── Theme-aware color container ──
 // Provides correct colors for dark/light modes so screens don't need
@@ -24,29 +25,62 @@ data class AppColors(
     val textPrimary: Color,
     val textOnPrimary: Color,
     val error: Color,
+    // Dark mode paints everything from the six grey-purple swatches, so no
+    // light-theme hue is allowed through the screens.
+    val isDark: Boolean = false,
 ) {
     // Soft theme-blue band used by the sign-in footer and every in-app top
     // header, so the two surfaces always share one tint.
     val headerBar: Color get() = primary.copy(alpha = 0.10f)
+
+    // ── Message panels ──
+    // Dark mode has no red or green, so an alert and a confirmation are told
+    // apart by their shape and tone:
+    //   alert panel  = lifted #45404F plate, light text (warnings, inline errors)
+    //   alert plate  = solid #E2DDE7 plate, dark text (a loud, one-off alert)
+    //   success panel = inset #17151C well with a #45404F edge, light text
+    val alertPanel: Color get() = if (isDark) BorderDark else error.copy(alpha = 0.08f)
+    val alertPanelBorder: Color get() = if (isDark) TextSecondaryDark else error.copy(alpha = 0.35f)
+    val alertPanelContent: Color get() = if (isDark) TextPrimaryDark else error
+    val errorPlate: Color get() = if (isDark) TextPrimaryDark else alertPanel
+    val errorPlateContent: Color get() = if (isDark) BgDark else alertPanelContent
+    val successPanel: Color get() = if (isDark) BgDark else success.copy(alpha = 0.08f)
+    val successPanelBorder: Color get() = if (isDark) BorderDark else success.copy(alpha = 0.35f)
+    val successPanelContent: Color get() = if (isDark) TextPrimaryDark else success
+
+    /**
+     * Puts any fixed accent on the dark palette: a bright accent becomes the
+     * lightest swatch, a mid one becomes #AAA2B3, a deep one becomes #716879.
+     * Light mode keeps the accent unchanged.
+     */
+    fun accentFor(base: Color): Color {
+        if (!isDark) return base
+        return when {
+            base.luminance() >= 0.42f -> TextPrimaryDark
+            base.luminance() >= 0.16f -> TextSecondaryDark
+            else -> MutedDark
+        }
+    }
 }
 
-// Dark mode interactive elements use the bright action blue: BrandDark (#173B70)
-// on BgDark (#0F172A) is only ~1.7:1, which makes cursors, focused borders and
-// primary button labels invisible. BrandAction gives ~4.3:1 on the same surface.
+// Dark mode is pure grey-purple: every token comes from the six swatches
+// (#17151C, #292531, #45404F, #716879, #AAA2B3, #E2DDE7). Buttons invert to a
+// light fill with dark text, the usual way to show an action without a hue.
 val DarkAppColors = AppColors(
     background = BgDark,
     cardBg = SurfaceDark,
-    primary = BrandAction,
-    accent = BrandAction,
+    primary = TextPrimaryDark,
+    accent = TextSecondaryDark,
     textSecondary = TextSecondaryDark,
     border = BorderDark,
-    secondary = BrandAction,
-    success = SuccessColor,
-    uploadGreen = ForestGreenDark,
-    warning = WarningColor,
+    secondary = TextSecondaryDark,
+    success = TextSecondaryDark,
+    uploadGreen = TextPrimaryDark,
+    warning = MutedDark,
     textPrimary = TextPrimaryDark,
-    textOnPrimary = TextOnBrand,
-    error = ErrorColor,
+    textOnPrimary = BgDark,
+    error = TextPrimaryDark,
+    isDark = true,
 )
 
 val LightAppColors = AppColors(
@@ -66,7 +100,3 @@ val LightAppColors = AppColors(
 )
 
 val LocalAppColors = staticCompositionLocalOf { LightAppColors }
-
-// Whether the app is currently in dark mode. Screens rarely need this, but a
-// few depth cues (app-bar separation) only make sense in dark mode.
-val LocalIsDarkTheme = staticCompositionLocalOf { true }

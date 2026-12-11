@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import com.iadv.dukaanlocker.ui.components.appBackground
 import com.iadv.dukaanlocker.ui.components.CurvedSettingsScaffold
 import com.iadv.dukaanlocker.ui.components.SettingsListContentPadding
 import com.iadv.dukaanlocker.ui.components.SettingsListSpacing
@@ -87,7 +88,7 @@ fun HelpSupportScreen(
     context: android.content.Context
 ) {
     val scrollState = rememberScrollState()
-    Column(modifier = Modifier.fillMaxWidth().background(colors.background).imePadding().verticalScroll(scrollState)) {
+    Column(modifier = Modifier.fillMaxWidth().appBackground(colors).imePadding().verticalScroll(scrollState)) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -267,7 +268,7 @@ fun VerifyMobileForPasswordChange(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background)
+            .appBackground(colors)
             .padding(horizontal = 20.dp, vertical = 20.dp)
             .verticalScroll(scrollState),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -500,7 +501,7 @@ fun AboutAppScreen(
     lang: String
 ) {
     val scrollState = rememberScrollState()
-    Column(modifier = Modifier.fillMaxWidth().background(colors.background).imePadding().verticalScroll(scrollState)) {
+    Column(modifier = Modifier.fillMaxWidth().appBackground(colors).imePadding().verticalScroll(scrollState)) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -564,7 +565,7 @@ fun FeedbackScreen(
     var comment by remember { mutableStateOf("") }
     var showToast by remember { mutableStateOf(false) }
 
-    Column(modifier = Modifier.fillMaxWidth().background(colors.background).imePadding()) {
+    Column(modifier = Modifier.fillMaxWidth().appBackground(colors).imePadding()) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -579,7 +580,7 @@ fun FeedbackScreen(
                         Icon(
                             if (star <= rating) Icons.Default.Star else Icons.Default.StarBorder,
                             contentDescription = "$star star",
-                            tint = if (star <= rating) Color(0xFFFFB300) else colors.textSecondary,
+                            tint = if (star <= rating) colors.accentFor(Color(0xFFFFB300)) else colors.textSecondary,
                             modifier = Modifier.size(32.dp)
                         )
                     }
@@ -650,7 +651,7 @@ private fun ProfileAvatar(name: String, colors: AppColors, size: Dp = 46.dp) {
     Box(
         modifier = Modifier
             .size(size)
-            .background(Color(0xFFE1E4F5), CircleShape),
+            .background(colors.primary.copy(alpha = 0.10f), CircleShape),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -754,7 +755,7 @@ private fun UserProfileScreen(
 ) {
     val scrollState = rememberScrollState()
     Column(
-        modifier = Modifier.fillMaxWidth().background(colors.background).verticalScroll(scrollState)
+        modifier = Modifier.fillMaxWidth().appBackground(colors).verticalScroll(scrollState)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
@@ -871,7 +872,7 @@ private fun EditContactScreen(
     var busy by remember { mutableStateOf(false) }
 
     Column(
-        modifier = Modifier.fillMaxWidth().background(colors.background)
+        modifier = Modifier.fillMaxWidth().appBackground(colors)
             .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {

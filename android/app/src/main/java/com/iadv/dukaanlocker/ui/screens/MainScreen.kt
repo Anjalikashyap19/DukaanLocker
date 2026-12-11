@@ -1,6 +1,7 @@
 package com.iadv.dukaanlocker.ui.screens
 
 import android.content.res.Configuration
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.iadv.dukaanlocker.ui.components.appBackground
 import com.iadv.dukaanlocker.ui.components.LauncherLogo
 import com.iadv.dukaanlocker.R
 import com.iadv.dukaanlocker.ui.model.BusinessCategories
@@ -90,12 +92,14 @@ private val docTypes = listOf(
     DocType("Fire NOC", R.drawable.fire_noc, Icons.Default.LocalFireDepartment, Color(0xFFFF5722))
 )
 
-// ── Pastel fill colors for document icons ──
-private val docPastelColors = listOf(
-    Color(0xFFE3F2FD), Color(0xFFF3E5F5), Color(0xFFE8F5E9), Color(0xFFE8F5E9),
-    Color(0xFFF3E5F5), Color(0xFFE3F2FD), Color(0xFFFCE4EC), Color(0xFFE3F2FD),
-    Color(0xFFE3F2FD), Color(0xFFF3E5F5)
-)
+// ── Dark mode banner gradient ──
+private val darkBannerStart = Color(0xFF6334FA)
+private val darkBannerEnd = Color(0xFFB9A5FF)
+
+// ── Soft plate behind document and category icons ──
+// Shared tone from the theme, so the brand colours of the logos sit on the
+// same calm background everywhere.
+private val iconPlate = IconPlate
 
 // ── Auto-sliding flat feature banner carousel (DigiLocker style) ──
 
@@ -114,7 +118,12 @@ fun MainScreen(
 
     val categories = remember { BusinessCategories.featured }
 
-    val navColor = colors.primary
+    val isDark = colors.isDark
+    // Dark mode keeps the top bar on the grey-purple card surface instead of a
+    // solid blue band, so the landing page matches the rest of the app.
+    val navColor = if (isDark) colors.cardBg else colors.primary
+    val navContent = if (isDark) colors.textPrimary else colors.textOnPrimary
+    val navChipBg = if (isDark) colors.primary.copy(alpha = 0.18f) else colors.textOnPrimary.copy(alpha = 0.15f)
 
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val categoryChunk = if (isLandscape) 3 else 2
@@ -122,7 +131,8 @@ fun MainScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background)
+            // Only the signed-out landing page keeps the soft glow.
+            .appBackground(colors, glow = true)
     ) {
         // ── Sticky top navbar ──
         Column(modifier = Modifier.fillMaxWidth().background(navColor)) {
@@ -139,7 +149,7 @@ fun MainScreen(
                     text = "DukaanLocker",
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Bold,
-                    color = colors.textOnPrimary,
+                    color = navContent,
                     letterSpacing = 1.sp
                 )
 
@@ -155,7 +165,7 @@ fun MainScreen(
                 modifier = Modifier
                     .menuAnchor()
                     .clip(RoundedCornerShape(20.dp))
-                    .background(colors.textOnPrimary.copy(alpha = 0.15f))
+                    .background(navChipBg)
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -163,20 +173,20 @@ fun MainScreen(
                     Icons.Default.Translate,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
-                    tint = colors.textOnPrimary
+                    tint = navContent
                 )
                             Spacer(modifier = Modifier.width(4.dp))
                 Text(
                     text = selectedLang.native,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
-                    color = colors.textOnPrimary
+                    color = navContent
                 )
                 Icon(
                     Icons.Default.ArrowDropDown,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
-                    tint = colors.textOnPrimary.copy(alpha = 0.8f)
+                    tint = navContent.copy(alpha = 0.8f)
                 )
                         }
                         ExposedDropdownMenu(
@@ -197,7 +207,7 @@ fun MainScreen(
                                             Spacer(modifier = Modifier.width(8.dp))
                                             Text(
                                                 text = "(${appLang.label})",
-                                                fontSize = 11.sp,
+                                                fontSize = 12.sp,
                                                 color = colors.textSecondary
                                             )
                                             if (appLang.code == selectedLang.code) {
@@ -305,11 +315,11 @@ fun MainScreen(
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colors.primary,
-                    contentColor = colors.background
+                    contentColor = colors.textOnPrimary
                 ),
                 elevation = ButtonDefaults.buttonElevation(
-                    defaultElevation = 4.dp,
-                    pressedElevation = 8.dp
+                    defaultElevation = if (isDark) 0.dp else 4.dp,
+                    pressedElevation = if (isDark) 0.dp else 8.dp
                 )
             ) {
                 Text(
@@ -356,13 +366,21 @@ private fun FeatureSlider(lang: String) {
             modifier = Modifier.fillMaxWidth()
         ) { page ->
             val banner = featureBanners[page]
+            // Dark mode uses one purple gradient; light mode keeps the
+            // per-banner gradient. Content stays white in both.
+            val bannerGradient = if (colors.isDark) {
+                listOf(darkBannerStart, darkBannerEnd)
+            } else {
+                banner.gradient
+            }
+            val bannerContent = Color.White
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 2.dp)
                     .height(132.dp)
                     .clip(RoundedCornerShape(20.dp))
-                    .background(Brush.horizontalGradient(banner.gradient))
+                    .background(Brush.horizontalGradient(bannerGradient))
             ) {
                 Row(
                     modifier = Modifier
@@ -375,13 +393,13 @@ private fun FeatureSlider(lang: String) {
                             text = AppStrings.get(lang, banner.title),
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
-                            color = colors.textOnPrimary
+                            color = bannerContent
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = AppStrings.get(lang, banner.desc),
                             fontSize = 12.sp,
-                            color = colors.textOnPrimary.copy(alpha = 0.9f),
+                            color = bannerContent,
                             lineHeight = 16.sp,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
@@ -392,14 +410,14 @@ private fun FeatureSlider(lang: String) {
                         modifier = Modifier
                             .size(72.dp)
                             .clip(RoundedCornerShape(20.dp))
-                            .background(colors.textOnPrimary.copy(alpha = 0.15f)),
+                            .background(bannerContent.copy(alpha = 0.12f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             banner.icon,
                             contentDescription = null,
                             modifier = Modifier.size(36.dp),
-                            tint = colors.textOnPrimary
+                            tint = bannerContent
                         )
                     }
                 }
@@ -457,11 +475,11 @@ private fun DocumentsCarousel(lang: String, colors: AppColors) {
                         modifier = Modifier
                             .size(68.dp)
                             .clip(RoundedCornerShape(Radius.circle))
-                            .background(docPastelColors.getOrElse(idx) { Color(0xFFF1F5F9) }),
+                            .background(iconPlate),
                         contentAlignment = Alignment.Center
                     ) {
-                        // Logos sit inside the pastel circle with a little
-                        // breathing room rather than filling it edge to edge.
+                        // Logos sit inside the plate with a little breathing
+                        // room rather than filling it edge to edge.
                         val carouselDocIconSize = doc.iconSize ?: 54.dp
 
                         if (doc.logoRes != null) {
@@ -510,14 +528,17 @@ private fun CategoryListCard(
 
     val cardShape = RoundedCornerShape(18.dp)
 
+    val isDark = colors.isDark
+
     Surface(
         modifier = modifier
             .height(92.dp)
             .fillMaxWidth(),
         shape = cardShape,
-        color = Color(0xFFF7F0F0),
+        color = if (isDark) colors.cardBg else Color(0xFFF7F0F0),
+        border = if (isDark) BorderStroke(1.dp, colors.border) else null,
         tonalElevation = 0.dp,
-        shadowElevation = 1.dp
+        shadowElevation = if (isDark) 0.dp else 1.dp
     ) {
         Row(
             modifier = Modifier
@@ -539,7 +560,7 @@ private fun CategoryListCard(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(accent.copy(alpha = 0.12f)),
+                    .background(iconPlate),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -561,10 +582,10 @@ private fun CategoryListCard(
                     // Long category names (e.g. "Construction Materials, Hardware &
                     // Industrial Goods") need four short lines to avoid a ragged
                     // mid-word ellipsis in the two-column grid.
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                     color = colors.textPrimary,
-                    lineHeight = 14.sp,
+                    lineHeight = 16.sp,
                     maxLines = 4,
                     textAlign = TextAlign.Start
                 )

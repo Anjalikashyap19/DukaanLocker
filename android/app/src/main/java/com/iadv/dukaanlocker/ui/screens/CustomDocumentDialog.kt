@@ -107,7 +107,7 @@ fun CustomDocumentDialog(
 
                 Text(
                     AppStrings.get(lang, "Only PDF files up to 10MB are allowed."),
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = colors.textSecondary.copy(alpha = 0.6f)
                 )
             }

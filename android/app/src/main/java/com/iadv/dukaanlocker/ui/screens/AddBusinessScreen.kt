@@ -10,6 +10,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import com.iadv.dukaanlocker.ui.components.appBackground
 import com.iadv.dukaanlocker.ui.components.CircularBackButton
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.Category
@@ -188,7 +189,7 @@ fun AddBusinessScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background)
+            .appBackground(colors)
             .imePadding()
             .verticalScroll(rememberScrollState())
     ) {
@@ -217,7 +218,7 @@ fun AddBusinessScreen(
         // Category counter hint
         Text(
             text = "${categories.size} ${AppStrings.get(lang, "categories available")}",
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             color = colors.textSecondary.copy(alpha = 0.5f),
             modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp)
         )
@@ -255,7 +256,7 @@ fun AddBusinessScreen(
                 if (initial != null) {
                     Text(
                         text = AppStrings.get(lang, "Business name can't be changed"),
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = colors.textSecondary.copy(alpha = 0.7f),
                         modifier = Modifier.padding(start = 4.dp)
                     )
@@ -370,7 +371,7 @@ fun AddBusinessScreen(
                         Text(
                             if (branchName.isBlank()) AppStrings.get(lang, "Type to search your location") else "",
                             color = colors.textSecondary.copy(alpha = 0.6f),
-                            fontSize = 11.sp
+                            fontSize = 12.sp
                         )
                     }
                 )
@@ -477,7 +478,7 @@ fun AddBusinessScreen(
                                 text = {
                                     Column {
                                         Text(mgr.managerName, fontWeight = if (selectedManagerId == mgr.id) FontWeight.Bold else FontWeight.Normal)
-                                        Text("${AppStrings.get(lang, "Code:")} ${mgr.code}", fontSize = 11.sp, color = colors.textSecondary)
+                                        Text("${AppStrings.get(lang, "Code:")} ${mgr.code}", fontSize = 12.sp, color = colors.textSecondary)
                                     }
                                 },
                                 onClick = { selectedManagerId = mgr.id; showManagerDropdown = false }

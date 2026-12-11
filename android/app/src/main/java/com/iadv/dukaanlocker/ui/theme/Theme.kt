@@ -9,16 +9,16 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 
 private val DukaanDarkColorScheme = darkColorScheme(
-    primary = BrandDark,
-    onPrimary = TextOnBrand,
-    primaryContainer = BrandDark.copy(alpha = 0.15f),
-    onPrimaryContainer = BrandDark,
-    secondary = BrandDark,
-    onSecondary = TextOnBrand,
-    secondaryContainer = BrandDark.copy(alpha = 0.15f),
-    onSecondaryContainer = BrandDark,
-    tertiary = SuccessColor,
-    onTertiary = TextOnBrand,
+    primary = TextPrimaryDark,
+    onPrimary = BgDark,
+    primaryContainer = MutedDark,
+    onPrimaryContainer = TextPrimaryDark,
+    secondary = TextSecondaryDark,
+    onSecondary = BgDark,
+    secondaryContainer = SurfaceDark,
+    onSecondaryContainer = TextPrimaryDark,
+    tertiary = TextSecondaryDark,
+    onTertiary = BgDark,
     background = BgDark,
     onBackground = TextPrimaryDark,
     surface = SurfaceDark,
@@ -27,8 +27,8 @@ private val DukaanDarkColorScheme = darkColorScheme(
     onSurfaceVariant = TextSecondaryDark,
     outline = BorderDark,
     outlineVariant = BorderDark.copy(alpha = 0.5f),
-    error = ErrorColor,
-    onError = TextOnBrand
+    error = TextPrimaryDark,
+    onError = BgDark
 )
 
 private val DukaanLightColorScheme = lightColorScheme(
@@ -62,10 +62,7 @@ fun DukaanLockerTheme(
     val colorScheme = if (darkTheme) DukaanDarkColorScheme else DukaanLightColorScheme
     val appColors = if (darkTheme) DarkAppColors else LightAppColors
 
-    CompositionLocalProvider(
-        LocalAppColors provides appColors,
-        LocalIsDarkTheme provides darkTheme
-    ) {
+    CompositionLocalProvider(LocalAppColors provides appColors) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = Typography,

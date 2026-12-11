@@ -91,7 +91,7 @@ fun RoleSelectionContent(
             HorizontalDivider(modifier = Modifier.weight(1f), color = colors.border.copy(alpha = 0.5f))
             Text(
                 "  ${AppStrings.get(lang, "Returning User?")}  ",
-                fontSize = 10.sp,
+                fontSize = 12.sp,
                 color = colors.textSecondary.copy(alpha = 0.7f),
                 letterSpacing = 1.sp
             )

@@ -392,7 +392,7 @@ fun FetchDocumentDialog(
                             Icon(Icons.Default.Store, contentDescription = null, tint = colors.primary, modifier = Modifier.size(14.dp))
                             Text(
                                 shopName,
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = colors.primary,
                                 maxLines = 1,
@@ -404,8 +404,8 @@ fun FetchDocumentDialog(
                     if (fetchError != null) {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = colors.error.copy(alpha = 0.08f)),
-                            border = BorderStroke(1.dp, colors.error.copy(alpha = 0.35f)),
+                            colors = CardDefaults.cardColors(containerColor = colors.alertPanel),
+                            border = BorderStroke(1.dp, colors.alertPanelBorder),
                             shape = RoundedCornerShape(12.dp)
                         ) {
                             Row(
@@ -413,9 +413,9 @@ fun FetchDocumentDialog(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalAlignment = Alignment.Top
                             ) {
-                                Icon(Icons.Default.Error, contentDescription = null, tint = colors.error, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Default.Error, contentDescription = null, tint = colors.alertPanelContent, modifier = Modifier.size(18.dp))
                                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(AppStrings.get(lang, "Fetch Failed"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.error)
+                                    Text(AppStrings.get(lang, "Fetch Failed"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.alertPanelContent)
                                     Text(fetchError!!, fontSize = 12.sp, color = colors.textPrimary, lineHeight = 17.sp)
                                 }
                             }
@@ -426,8 +426,8 @@ fun FetchDocumentDialog(
                     if (gstResponse != null && gstResponse!!.success) {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = colors.success.copy(alpha = 0.08f)),
-                            border = BorderStroke(1.dp, colors.success.copy(alpha = 0.35f)),
+                            colors = CardDefaults.cardColors(containerColor = colors.successPanel),
+                            border = BorderStroke(1.dp, colors.successPanelBorder),
                             shape = RoundedCornerShape(12.dp)
                         ) {
                             Row(
@@ -435,12 +435,12 @@ fun FetchDocumentDialog(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalAlignment = Alignment.Top
                             ) {
-                                Icon(Icons.Default.Verified, contentDescription = null, tint = colors.success, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Default.Verified, contentDescription = null, tint = colors.successPanelContent, modifier = Modifier.size(18.dp))
                                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text("GSTIN Verified!", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.success)
-                                    gstResponse!!.legalName?.let { Text("Legal Name: $it", fontSize = 11.sp, color = colors.textSecondary) }
-                                    gstResponse!!.tradeName?.let { Text("Trade Name: $it", fontSize = 11.sp, color = colors.textSecondary) }
-                                    gstResponse!!.status?.let { Text("Status: $it", fontSize = 11.sp, color = colors.textSecondary) }
+                                    Text("GSTIN Verified!", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.successPanelContent)
+                                    gstResponse!!.legalName?.let { Text("Legal Name: $it", fontSize = 12.sp, color = colors.textSecondary) }
+                                    gstResponse!!.tradeName?.let { Text("Trade Name: $it", fontSize = 12.sp, color = colors.textSecondary) }
+                                    gstResponse!!.status?.let { Text("Status: $it", fontSize = 12.sp, color = colors.textSecondary) }
                                 }
                             }
                         }
@@ -450,8 +450,8 @@ fun FetchDocumentDialog(
                     if (msmeResponse != null && msmeResponse!!.success) {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = colors.success.copy(alpha = 0.08f)),
-                            border = BorderStroke(1.dp, colors.success.copy(alpha = 0.35f)),
+                            colors = CardDefaults.cardColors(containerColor = colors.successPanel),
+                            border = BorderStroke(1.dp, colors.successPanelBorder),
                             shape = RoundedCornerShape(12.dp)
                         ) {
                             Row(
@@ -459,10 +459,10 @@ fun FetchDocumentDialog(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalAlignment = Alignment.Top
                             ) {
-                                Icon(Icons.Default.Verified, contentDescription = null, tint = colors.success, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Default.Verified, contentDescription = null, tint = colors.successPanelContent, modifier = Modifier.size(18.dp))
                                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text("Udyam Verified!", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.success)
-                                    msmeResponse!!.udyamNumber?.let { Text("Udyam No: $it", fontSize = 11.sp, color = colors.textSecondary) }
+                                    Text("Udyam Verified!", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.successPanelContent)
+                                    msmeResponse!!.udyamNumber?.let { Text("Udyam No: $it", fontSize = 12.sp, color = colors.textSecondary) }
                                 }
                             }
                         }
@@ -472,8 +472,8 @@ fun FetchDocumentDialog(
                     if (fssaiResponse != null && fssaiResponse!!.success) {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = colors.success.copy(alpha = 0.08f)),
-                            border = BorderStroke(1.dp, colors.success.copy(alpha = 0.35f)),
+                            colors = CardDefaults.cardColors(containerColor = colors.successPanel),
+                            border = BorderStroke(1.dp, colors.successPanelBorder),
                             shape = RoundedCornerShape(12.dp)
                         ) {
                             Row(
@@ -481,13 +481,13 @@ fun FetchDocumentDialog(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalAlignment = Alignment.Top
                             ) {
-                                Icon(Icons.Default.Verified, contentDescription = null, tint = colors.success, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Default.Verified, contentDescription = null, tint = colors.successPanelContent, modifier = Modifier.size(18.dp))
                                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text("FSSAI License Verified!", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.success)
-                                    fssaiResponse!!.companyName?.let { Text("FBO Name: $it", fontSize = 11.sp, color = colors.textSecondary) }
-                                    fssaiResponse!!.licenseNumber?.let { Text("License No: $it", fontSize = 11.sp, color = colors.textSecondary) }
-                                    fssaiResponse!!.status?.let { Text("Status: $it", fontSize = 11.sp, color = colors.textSecondary) }
-                                    fssaiResponse!!.expiryDate?.let { Text("Valid Till: $it", fontSize = 11.sp, color = colors.textSecondary) }
+                                    Text("FSSAI License Verified!", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.successPanelContent)
+                                    fssaiResponse!!.companyName?.let { Text("FBO Name: $it", fontSize = 12.sp, color = colors.textSecondary) }
+                                    fssaiResponse!!.licenseNumber?.let { Text("License No: $it", fontSize = 12.sp, color = colors.textSecondary) }
+                                    fssaiResponse!!.status?.let { Text("Status: $it", fontSize = 12.sp, color = colors.textSecondary) }
+                                    fssaiResponse!!.expiryDate?.let { Text("Valid Till: $it", fontSize = 12.sp, color = colors.textSecondary) }
                                 }
                             }
                         }
@@ -512,7 +512,7 @@ fun FetchDocumentDialog(
                     if (isMsme) {
                         if (isLoadingCaptcha) {
                             CircularProgressIndicator(modifier = Modifier.size(32.dp), color = colors.primary, strokeWidth = 3.dp)
-                            Text("Loading captcha...", fontSize = 11.sp, color = colors.textSecondary)
+                            Text("Loading captcha...", fontSize = 12.sp, color = colors.textSecondary)
                         } else if (msmeCaptchaImage != null) {
                             // Captcha image
                             Card(
@@ -525,7 +525,7 @@ fun FetchDocumentDialog(
                                     modifier = Modifier.padding(8.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    Text("Enter the captcha below", fontSize = 11.sp, color = colors.textSecondary)
+                                    Text("Enter the captcha below", fontSize = 12.sp, color = colors.textSecondary)
                                     Spacer(modifier = Modifier.height(4.dp))
                                     CaptchaImage(base64 = msmeCaptchaImage!!)
                                     Spacer(modifier = Modifier.height(4.dp))
@@ -553,14 +553,14 @@ fun FetchDocumentDialog(
                                     captchaLoaded = loaded
                                 }
                             }) {
-                                Text("Refresh Captcha", fontSize = 11.sp, color = colors.primary)
+                                Text("Refresh Captcha", fontSize = 12.sp, color = colors.primary)
                             }
                         } else {
                             // Init failed — offer a retry instead of silently leaving
                             // the section blank with no way forward.
                             Text(
                                 "Couldn't load the CAPTCHA from the Udyam portal.",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = colors.error
                             )
                             TextButton(onClick = {
@@ -573,7 +573,7 @@ fun FetchDocumentDialog(
                                     captchaLoaded = loaded
                                 }
                             }) {
-                                Text("Retry CAPTCHA", fontSize = 11.sp, color = colors.primary)
+                                Text("Retry CAPTCHA", fontSize = 12.sp, color = colors.primary)
                             }
                         }
                     }
@@ -589,8 +589,8 @@ fun FetchDocumentDialog(
                     if (isLockedOut) {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = colors.error.copy(alpha = 0.08f)),
-                            border = BorderStroke(1.dp, colors.error.copy(alpha = 0.35f)),
+                            colors = CardDefaults.cardColors(containerColor = colors.alertPanel),
+                            border = BorderStroke(1.dp, colors.alertPanelBorder),
                             shape = RoundedCornerShape(12.dp)
                         ) {
                             Row(
@@ -598,7 +598,7 @@ fun FetchDocumentDialog(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Icon(Icons.Default.AccessTime, contentDescription = null, tint = colors.error, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Default.AccessTime, contentDescription = null, tint = colors.alertPanelContent, modifier = Modifier.size(18.dp))
                                 Column {
                                     Text(
                                         "Too many failed attempts.",
@@ -746,6 +746,6 @@ private fun CaptchaImage(base64: String) {
             contentScale = ContentScale.Fit
         )
     } else {
-        Text("Failed to load captcha", fontSize = 11.sp, color = colors.error)
+        Text("Failed to load captcha", fontSize = 12.sp, color = colors.alertPanelContent)
     }
 }

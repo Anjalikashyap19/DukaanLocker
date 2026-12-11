@@ -299,14 +299,17 @@ private fun NotificationCard(
         else -> Icons.Default.Info
     }
 
-    val iconTint = when (notification.type) {
-        "WELCOME" -> Color(0xFF4CAF50)
-        "EXPIRED" -> Color.Red
-        "EXPIRING_SOON" -> Color(0xFFFF9800)
-        "MISSING_DOCUMENT" -> Color(0xFF2196F3)
-        "NO_BUSINESS" -> Color(0xFF4CAF50)
-        else -> colors.textSecondary
-    }
+    // In dark mode every one of these hues maps onto the grey-purple palette.
+    val iconTint = colors.accentFor(
+        when (notification.type) {
+            "WELCOME" -> Color(0xFF4CAF50)
+            "EXPIRED" -> Color.Red
+            "EXPIRING_SOON" -> Color(0xFFFF9800)
+            "MISSING_DOCUMENT" -> Color(0xFF2196F3)
+            "NO_BUSINESS" -> Color(0xFF4CAF50)
+            else -> colors.textSecondary
+        }
+    )
 
     Card(
         modifier = modifier
@@ -363,7 +366,7 @@ private fun NotificationCard(
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         formatTimeAgo(notification.createdAt),
-                        fontSize = 10.sp,
+                        fontSize = 12.sp,
                         color = colors.textSecondary.copy(alpha = 0.7f)
                     )
                 }

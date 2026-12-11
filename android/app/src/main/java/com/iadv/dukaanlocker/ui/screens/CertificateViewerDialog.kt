@@ -85,7 +85,7 @@ fun CertificateViewerDialog(
                             "FCRA" -> "MINISTRY OF HOME AFFAIRS • FCRA WING"
                             else -> "OFFICIAL REGULATORY DEPARTMENT"
                         },
-                         fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = colors.textSecondary, textAlign = TextAlign.Center
+                         fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.textSecondary, textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     HorizontalDivider(color = colors.primary, thickness = 2.dp, modifier = Modifier.width(180.dp))
@@ -168,7 +168,7 @@ fun CertificateViewerDialog(
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text("▣", fontSize = 28.sp, color = colors.primary)
-                                Text(AppStrings.get(lang, "Scan to verify on Udyam Portal"), fontSize = 9.sp, color = colors.textSecondary, fontStyle = FontStyle.Italic)
+                                Text(AppStrings.get(lang, "Scan to verify on Udyam Portal"), fontSize = 12.sp, color = colors.textSecondary, fontStyle = FontStyle.Italic)
                             }
                         }
                     } else {

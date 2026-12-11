@@ -2,66 +2,51 @@ package com.iadv.dukaanlocker.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// ── DukaanLocker Brand Palette (per UI/UX brief: 60/30/10) ────────────────
-// Light:  bg #F5F7FB (60%), brand #173B70 (30%), action #3978ED (10%)
-// Dark:   derived slate variants, same brand & action hues
-// ────────────────────────────────────────────────────────────────────────────
+// ── DukaanLocker Brand Palette ───────────────────────────────────────────
+// Light:  bg #F5F7FB, brand #173B70, action #3978ED
+// Dark:   only the six grey-purple swatches: #17151C, #292531, #45404F,
+//         #716879, #AAA2B3, #E2DDE7
+// ─────────────────────────────────────────────────────────────────────────
 
-// ── Brand (30%) ──
+// ── Light brand ──
 val BrandDark = Color(0xFF173B70)   // deep navy — brand identity, structural
 val BrandAction = Color(0xFF3978ED) // bright blue — primary actions, selected
 
-// ── Background (60%) ──
-val BgLight = Color(0xFFF5F7FB)     // primary background / neutral surfaces
-val BgDark = Color(0xFF0F172A)      // dark mode background
+// ── Dark palette (the six swatches) ──
+val BgDark = Color(0xFF17151C)        // page background
+val SurfaceDark = Color(0xFF292531)   // card surface, one step above the page
+val BorderDark = Color(0xFF45404F)    // borders, raised panels, page glow
+val MutedDark = Color(0xFF716879)     // quiet dividers, warning tone
+val TextSecondaryDark = Color(0xFFAAA2B3) // captions, hints (7.4:1 on BgDark)
+val TextPrimaryDark = Color(0xFFE2DDE7)   // headings, labels (14:1 on BgDark)
 
-// ── Surface ──
+// ── Light surfaces and text ──
+val BgLight = Color(0xFFF5F7FB)
 val SurfaceLight = Color(0xFFFFFFFF)
-val SurfaceDark = Color(0xFF1E293B)
-
-// ── Text ──
-val TextPrimaryLight = Color(0xFF172033)   // headings, labels
-val TextPrimaryDark = Color(0xFFF8FAFC)
-val TextSecondaryLight = Color(0xFF7B8798) // captions, hints
-val TextSecondaryDark = Color(0xFF94A3B8)
+val TextPrimaryLight = Color(0xFF172033)
+val TextSecondaryLight = Color(0xFF7B8798)
 val TextOnBrand = Color(0xFFFFFFFF)
 
-// ── Borders ──
+// ── Light borders ──
 val BorderLight = Color(0xFFDCE3EC)
-val BorderDark = Color(0xFF334155)
 val BorderFocused = BrandAction
 
-// ── Semantic ──
+// ── Pale gold accent (dark mode only) ──
+// One warm accent on the grey-purple theme. It marks two things only: the
+// document card edge bar and the selected bottom-nav tab. Light mode keeps
+// its blue accent.
+val PaleGold = Color(0xFFE8D6A6)
+
+// ── Toast plate ──
+// Dove gray behind every toast in dark mode (user override).
+val DoveGray = Color(0xFF6D6C6A)
+
+// ── Icon plate ──
+// One calm tone behind document logos in both themes.
+val IconPlate = Color(0xFFF1EFF8)
+
+// ── Light semantic colours ──
 val SuccessColor = Color(0xFF168A78)   // green
 val ForestGreen = Color(0xFF2C6E49)    // deep forest green for the Upload action
-val ForestGreenDark = Color(0xFF4E9E71) // lifted forest green, readable on BgDark
 val WarningColor = Color(0xFFD69B35)   // amber
 val ErrorColor = Color(0xFFEF4444)     // red
-
-// ── Deprecated legacy aliases (kept for backward compat during transition) ──
-@Deprecated("Use BrandDark / BrandAction / BgLight instead", level = DeprecationLevel.HIDDEN)
-val PrimaryBlue = BrandDark
-
-@Deprecated("Use BrandAction instead", level = DeprecationLevel.HIDDEN)
-val AccentCyan = BrandAction
-
-@Deprecated("Use BgDark instead", level = DeprecationLevel.HIDDEN)
-val DarkBg = BgDark
-
-@Deprecated("Use SurfaceDark instead", level = DeprecationLevel.HIDDEN)
-val CardBg = SurfaceDark
-
-@Deprecated("Use TextSecondaryDark instead", level = DeprecationLevel.HIDDEN)
-val GrayText = TextSecondaryDark
-
-@Deprecated("Use BorderDark instead", level = DeprecationLevel.HIDDEN)
-val BorderColor = BorderDark
-
-@Deprecated("Use BrandDark instead", level = DeprecationLevel.HIDDEN)
-val SecondaryTeal = BrandDark
-
-@Deprecated("Use SuccessColor instead", level = DeprecationLevel.HIDDEN)
-val EmeraldColor = SuccessColor
-
-@Deprecated("Use WarningColor instead", level = DeprecationLevel.HIDDEN)
-val WarningColorLegacy = WarningColor

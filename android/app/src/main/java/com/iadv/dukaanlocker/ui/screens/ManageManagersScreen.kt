@@ -10,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.iadv.dukaanlocker.ui.components.appBackground
 import com.iadv.dukaanlocker.ui.components.SkeletonManagerCard
 import com.iadv.dukaanlocker.ui.components.EmptyStateView
 import androidx.compose.material.icons.Icons
@@ -62,7 +63,7 @@ fun ManageManagersScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background)
+            .appBackground(colors)
     ) {
         // Header
         Surface(
@@ -210,13 +211,13 @@ private fun ManagerCard(
                             Text(manager.managerName, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
                             Spacer(modifier = Modifier.width(8.dp))
                             Surface(
-                                color = if (manager.enabled) Color(0xFF22C55E).copy(alpha = 0.15f) else Color.Red.copy(alpha = 0.15f),
+                                color = (if (manager.enabled) colors.accentFor(Color(0xFF22C55E)) else colors.error).copy(alpha = 0.15f),
                                 shape = RoundedCornerShape(4.dp)
                             ) {
                                 Text(
                                     if (manager.enabled) "Active" else "Disabled",
-                                    fontSize = 10.sp,
-                                    color = if (manager.enabled) Color(0xFF22C55E) else Color.Red,
+                                    fontSize = 12.sp,
+                                    color = if (manager.enabled) colors.accentFor(Color(0xFF22C55E)) else colors.error,
                                     fontWeight = FontWeight.Medium,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                 )
@@ -232,11 +233,11 @@ private fun ManagerCard(
                 Row {
                     if (manager.enabled) {
                         IconButton(onClick = { showRevokeDialog = true }) {
-                            Icon(Icons.Default.Lock, contentDescription = "Disable", tint = Color(0xFF837E7A))
+                            Icon(Icons.Default.Lock, contentDescription = "Disable", tint = colors.textSecondary)
                         }
                     } else {
                         IconButton(onClick = onEnable) {
-                            Icon(Icons.Default.VpnKey, contentDescription = "Enable", tint = Color(0xFF22C55E))
+                            Icon(Icons.Default.VpnKey, contentDescription = "Enable", tint = colors.accentFor(Color(0xFF22C55E)))
                         }
                     }
                 }
@@ -293,7 +294,7 @@ private fun ManagerCard(
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     AppStrings.get(lang, "Add Business"),
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.primary
                 )
@@ -321,7 +322,7 @@ private fun ManagerCard(
                             Spacer(modifier = Modifier.width(8.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(biz.name, fontSize = 13.sp, color = colors.textPrimary, fontWeight = FontWeight.Medium)
-                                Text(AppStrings.get(lang, biz.category), fontSize = 11.sp, color = colors.textSecondary)
+                                Text(AppStrings.get(lang, biz.category), fontSize = 12.sp, color = colors.textSecondary)
                             }
                             Icon(Icons.Default.Check, contentDescription = null, tint = colors.primary, modifier = Modifier.size(16.dp))
                         }
@@ -360,7 +361,7 @@ private fun ManagerCard(
                     colors = ButtonDefaults.buttonColors(containerColor = colors.error),
                     shape = RoundedCornerShape(8.dp)
                 ) {
-                    Text(AppStrings.get(lang, "Revoke"), color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(AppStrings.get(lang, "Revoke"), color = colors.textOnPrimary, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -429,7 +430,7 @@ private fun AddManagerDialog(
                         Icon(Icons.Default.VpnKey, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(10.dp))
                         Column {
-                            Text(AppStrings.get(lang, "Access Code"), fontSize = 10.sp, color = colors.textSecondary)
+                            Text(AppStrings.get(lang, "Access Code"), fontSize = 12.sp, color = colors.textSecondary)
                             Text(AppStrings.get(lang, "Will be generated after creation"), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.primary)
                         }
                     }
@@ -460,7 +461,7 @@ private fun AddManagerDialog(
                         Spacer(modifier = Modifier.width(8.dp))
                         Column {
                             Text(biz.name, fontSize = 14.sp, color = colors.textPrimary, fontWeight = FontWeight.Medium)
-                            Text(AppStrings.get(lang, biz.category), fontSize = 11.sp, color = colors.textSecondary)
+                            Text(AppStrings.get(lang, biz.category), fontSize = 12.sp, color = colors.textSecondary)
                         }
                     }
                 }

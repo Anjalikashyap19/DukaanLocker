@@ -91,7 +91,7 @@ fun GovCaptchaBox(
                 )
                 else -> Text(
                     AppStrings.get(lang, "Couldn't load captcha. Tap refresh to retry."),
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = colors.textSecondary,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 8.dp)

@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.iadv.dukaanlocker.ui.components.appBackground
 import com.iadv.dukaanlocker.WizardAnswers
 import com.iadv.dukaanlocker.ui.strings.AppStrings
 import com.iadv.dukaanlocker.ui.strings.LocalAppLanguage
@@ -96,7 +97,7 @@ fun WizardScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background)
+            .appBackground(colors)
             .headerTintFade(colors)
             .statusBarsPadding()
     ) {
@@ -113,7 +114,7 @@ fun WizardScreen(
             ) {
                 Text(
                      text = AppStrings.get(lang, "ABOUT YOUR BUSINESS"),
-                    fontSize = 11.sp, fontWeight = FontWeight.Bold, color = colors.textSecondary, letterSpacing = 1.sp
+                    fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colors.textSecondary, letterSpacing = 1.sp
                 )
                 Text(
                     text = "${pagerState.currentPage + 1}/${questions.size}",
@@ -446,7 +447,7 @@ private fun SelectionCard(
             }
             Spacer(modifier = Modifier.height(12.dp))
             Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = if (isSelected) colors.primary else colors.textPrimary)
-            Text(subtitle, fontSize = 11.sp, color = colors.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
+            Text(subtitle, fontSize = 12.sp, color = colors.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
         }
     }
 }

@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.iadv.dukaanlocker.ui.components.appBackground
 import com.iadv.dukaanlocker.ui.theme.AppColors
 import com.iadv.dukaanlocker.ui.theme.LocalAppColors
 
@@ -72,7 +73,7 @@ fun CurvedSettingsScaffold(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
+            .appBackground(colors)
             .background(colors.headerBar)
     ) {
         Row(
@@ -111,7 +112,7 @@ fun CurvedSettingsScaffold(
                 .weight(1f)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(topStart = SHEET_CORNER_RADIUS, topEnd = SHEET_CORNER_RADIUS))
-                .background(colors.background),
+                .appBackground(colors),
             content = content
         )
     }

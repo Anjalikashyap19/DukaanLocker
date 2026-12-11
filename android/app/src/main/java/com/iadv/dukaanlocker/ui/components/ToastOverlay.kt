@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.sp
 import com.iadv.dukaanlocker.ToastMessage
 import com.iadv.dukaanlocker.ToastType
 import com.iadv.dukaanlocker.ui.theme.AppColors
+import com.iadv.dukaanlocker.ui.theme.DoveGray
+import com.iadv.dukaanlocker.ui.theme.ErrorColor
 import com.iadv.dukaanlocker.ui.theme.LocalAppColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -117,25 +119,43 @@ private fun ToastItem(
         label = "toastAlpha"
     )
 
-    val toastBg = when (toast.type) {
-        ToastType.SUCCESS -> Color(0xFFD1FAE5)  // Light green
-        ToastType.ERROR -> Color(0xFFFEF2F2)    // Light red
-        ToastType.WARNING -> Color(0xFFFFFBE6)  // Light amber
-        ToastType.INFO -> Color(0xFFEFF6FF)     // Light blue
+    // Dark mode paints the toast on the app card surface with a lifted icon
+    // tint, so a light pastel card does not glare over the grey-purple page.
+    val isDark = colors.isDark
+
+    val toastBg = if (isDark) {
+        // Dark mode uses one dove gray plate for every toast type.
+        DoveGray
+    } else {
+        when (toast.type) {
+            ToastType.SUCCESS -> Color(0xFFD1FAE5)  // Light green
+            ToastType.ERROR -> Color(0xFFFEF2F2)    // Light red
+            ToastType.WARNING -> Color(0xFFFFFBE6)  // Light amber
+            ToastType.INFO -> Color(0xFFEFF6FF)     // Light blue
+        }
     }
 
-    val iconTint = when (toast.type) {
-        ToastType.SUCCESS -> Color(0xFF059669)  // Emerald
-        ToastType.ERROR -> Color(0xFFDC2626)    // Red
-        ToastType.WARNING -> Color(0xFFF59E0B)  // Amber
-        ToastType.INFO -> Color(0xFF2563EB)     // Blue
+    val iconTint = if (isDark) {
+        // A failure icon is red; the other types stay white on the plate.
+        if (toast.type == ToastType.ERROR) ErrorColor else Color.White
+    } else {
+        when (toast.type) {
+            ToastType.SUCCESS -> Color(0xFF059669)  // Emerald
+            ToastType.ERROR -> Color(0xFFDC2626)    // Red
+            ToastType.WARNING -> Color(0xFFF59E0B)  // Amber
+            ToastType.INFO -> Color(0xFF2563EB)     // Blue
+        }
     }
 
-    val textColor = when (toast.type) {
-        ToastType.SUCCESS -> Color(0xFF065F46)  // Dark green
-        ToastType.ERROR -> Color(0xFF991B1B)    // Dark red
-        ToastType.WARNING -> Color(0xFF92400E)  // Dark amber
-        ToastType.INFO -> Color(0xFF1E3A8A)     // Dark blue
+    val textColor = if (isDark) {
+        Color.White
+    } else {
+        when (toast.type) {
+            ToastType.SUCCESS -> Color(0xFF065F46)  // Dark green
+            ToastType.ERROR -> Color(0xFF991B1B)    // Dark red
+            ToastType.WARNING -> Color(0xFF92400E)  // Dark amber
+            ToastType.INFO -> Color(0xFF1E3A8A)     // Dark blue
+        }
     }
 
     val icon = when (toast.type) {
@@ -191,7 +211,9 @@ private fun ToastItem(
                     imageVector = Icons.Default.Close,
                     contentDescription = "Dismiss",
                     modifier = Modifier.size(18.dp),
-                    tint = textColor.copy(alpha = 0.5f)
+                    // The close cross is red in dark mode, so it reads as a
+                    // dismiss control on the dove gray plate.
+                    tint = if (isDark) ErrorColor else textColor.copy(alpha = 0.5f)
                 )
             }
         }

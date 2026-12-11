@@ -22,9 +22,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import com.iadv.dukaanlocker.ui.components.appBackground
 import com.iadv.dukaanlocker.ui.components.CircularBackButton
 import com.iadv.dukaanlocker.ui.components.headerTintFade
 import androidx.compose.material.icons.filled.Business
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.automirrored.filled.Login
@@ -34,6 +36,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -175,7 +179,7 @@ var isCheckingEmail by remember { mutableStateOf(false) }
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background)
+            .appBackground(colors)
             .headerTintFade(colors)
             .navigationBarsPadding()
             .imePadding(),
@@ -452,7 +456,7 @@ var isCheckingEmail by remember { mutableStateOf(false) }
                 }
                 Text(
                     text = AppStrings.get(lang, "Secure Business Locker for Your Business"),
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = footerContent.copy(alpha = 0.85f),
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
@@ -491,6 +495,20 @@ var isCheckingEmail by remember { mutableStateOf(false) }
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = { showMobileLoginDialog = false }, modifier = Modifier.size(36.dp)) {
+                        Icon(
+                            Icons.Default.Close,
+                            contentDescription = AppStrings.get(lang, "Close"),
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
                 MobileLoginScreen(
                     colors = colors,
                     lang = lang,
@@ -541,6 +559,9 @@ fun LoginForm(
     modifier: Modifier = Modifier
 ) {
     val focusManager = LocalFocusManager.current
+    val emailFocusRequester = remember { FocusRequester() }
+    val passwordFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { emailFocusRequester.requestFocus() }
 
     // With the keyboard closed the form owns the whole area between the header and
     // the footer, so the leftover height is shared out evenly instead of pooling as
@@ -579,6 +600,7 @@ fun LoginForm(
             value = email,
             onValueChange = onEmailChange,
             leadingIcon = Icons.Default.Email,
+            modifier = Modifier.focusRequester(emailFocusRequester),
             isError = emailError,
             // While the inline warning below the password is showing, the field only
             // turns red: its own error line would add height and shift the form.
@@ -592,7 +614,8 @@ fun LoginForm(
                 capitalization = KeyboardCapitalization.None,
                 imeAction = ImeAction.Next
             ),
-            keyboardActions = KeyboardActions(onNext = { focusManager.clearFocus(force = true) }),
+            keyboardActions = KeyboardActions(onNext = { passwordFocusRequester.requestFocus() }),
+            enabled = !isChecking,
             colors = colors
         )
 
@@ -602,6 +625,7 @@ fun LoginForm(
             value = password,
             onValueChange = onPasswordChange,
             leadingIcon = Icons.Default.Lock,
+            modifier = Modifier.focusRequester(passwordFocusRequester),
             trailingIcon = {
                 IconButton(onClick = onTogglePasswordVisible, modifier = Modifier.size(48.dp)) {
                     Icon(
@@ -631,6 +655,7 @@ fun LoginForm(
                     }
                 }
             ),
+            enabled = !isChecking,
             colors = colors
         )
 
@@ -644,14 +669,23 @@ fun LoginForm(
         ) {
             Text(
                 text = formMessage.orEmpty(),
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Medium,
-                color = colors.error,
+                fontSize = 12.sp,
+                fontWeight = if (colors.isDark) FontWeight.Bold else FontWeight.Medium,
+                color = if (colors.isDark) colors.alertPanelContent else colors.error,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 4.dp)
+                    // Dark mode has no red, so the warning gets a #45404F chip
+                    // instead of relying on a hue.
+                    .then(
+                        if (colors.isDark) {
+                            Modifier.background(colors.alertPanel, RoundedCornerShape(6.dp))
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        } else {
+                            Modifier.padding(start = 4.dp)
+                        }
+                    )
             )
             // The same button keeps its 48.dp height while the registered-account
             // check runs, so switching to the spinner cannot move LOGIN.
@@ -691,15 +725,15 @@ fun LoginForm(
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = colors.primary,
-                contentColor = colors.background,
+                contentColor = colors.textOnPrimary,
                 disabledContainerColor = colors.primary.copy(alpha = 0.4f),
-                disabledContentColor = colors.background.copy(alpha = 0.6f)
+                disabledContentColor = colors.textOnPrimary.copy(alpha = 0.6f)
             )
         ) {
             if (isChecking) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(22.dp),
-                    color = colors.background,
+                    color = colors.textOnPrimary,
                     strokeWidth = 2.dp
                 )
             } else {
@@ -823,11 +857,11 @@ private fun SecondaryAuthButton(
             .fillMaxWidth()
             .height(62.dp),
         shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, Color(0xFFDCE2EA)),
+        border = BorderStroke(1.dp, colors.border),
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = Color(0xFFFFFFFF),
+            containerColor = colors.cardBg,
             contentColor = colors.textPrimary,
-            disabledContainerColor = Color(0xFFFFFFFF),
+            disabledContainerColor = colors.cardBg,
             disabledContentColor = colors.textPrimary.copy(alpha = 0.7f)
         )
     ) {
@@ -864,6 +898,7 @@ private fun LoginUiTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions(),
     keyboardActions: KeyboardActions = KeyboardActions(),
     visualTransformation: VisualTransformation = VisualTransformation.None,
+    enabled: Boolean = true,
     colors: AppColors,
     modifier: Modifier = Modifier
 ) {
@@ -910,6 +945,7 @@ private fun LoginUiTextField(
         } else {
             null
         },
+        enabled = enabled,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         visualTransformation = visualTransformation,

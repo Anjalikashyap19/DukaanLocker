@@ -9,6 +9,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import com.iadv.dukaanlocker.ui.components.appBackground
 import com.iadv.dukaanlocker.ui.components.CircularBackButton
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.Email
@@ -75,7 +76,7 @@ fun OwnerLoginForm(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background)
+            .appBackground(colors)
             .navigationBarsPadding()
             .imePadding()
             .verticalScroll(rememberScrollState())
@@ -132,7 +133,7 @@ fun OwnerLoginForm(
                 )
                 Text(
                     AppStrings.get(lang, "Sign in with Udyam number & OTP"),
-                    fontSize = 10.sp,
+                    fontSize = 12.sp,
                     color = colors.textSecondary
                 )
             }

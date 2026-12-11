@@ -10,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.iadv.dukaanlocker.ui.components.appBackground
 import com.iadv.dukaanlocker.ui.components.SkeletonBusinessCard
 import com.iadv.dukaanlocker.ui.components.EmptyStateView
 import com.iadv.dukaanlocker.ui.components.ShimmerEffect
@@ -102,7 +103,7 @@ fun ManagerHomeScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background)
+            .appBackground(colors)
     ) {
         if (isLoadingShops) {
             LazyColumn(
@@ -152,7 +153,7 @@ fun ManagerHomeScreen(
                             "${assignedBusinesses.size} ${if (assignedBusinesses.size == 1) AppStrings.get(lang, "Business") else AppStrings.get(lang, "Businesses")} • ${AppStrings.get(lang, "Manager")}",
                             fontSize = 12.sp, color = colors.textSecondary
                         )
-                        Text("${AppStrings.get(lang, "Code:")} ${managerAccess.code}", fontSize = 11.sp, color = colors.primary)
+                        Text("${AppStrings.get(lang, "Code:")} ${managerAccess.code}", fontSize = 12.sp, color = colors.primary)
                     }
                 }
                 IconButton(onClick = { showLogoutDialog = true }) {
@@ -279,7 +280,7 @@ private fun ManagerBusinessDetailView(
 
         Text(
             AppStrings.get(lang, "REQUIRED DOCUMENTS"),
-            fontSize = 11.sp, fontWeight = FontWeight.Bold, color = colors.textSecondary, letterSpacing = 1.sp,
+            fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colors.textSecondary, letterSpacing = 1.sp,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
         )
 

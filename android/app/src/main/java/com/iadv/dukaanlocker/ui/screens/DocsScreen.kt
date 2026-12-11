@@ -9,7 +9,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.iadv.dukaanlocker.ui.components.appBackground
 import com.iadv.dukaanlocker.ui.components.SkeletonDocumentCard
 import com.iadv.dukaanlocker.ui.components.EmptyStateView
 import com.iadv.dukaanlocker.ui.components.ShimmerEffect
@@ -24,6 +26,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -77,7 +80,7 @@ fun DocsScreen(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(colors.background)) {
+    Column(modifier = Modifier.fillMaxSize().appBackground(colors)) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = colors.headerBar,
@@ -195,10 +198,10 @@ fun DocTypeSection(
         modifier = modifier
             .fillMaxWidth()
             .border(
-                if (isTargetMissing) BorderStroke(2.dp, colors.error) else BorderStroke(1.dp, colors.border)
+                if (isTargetMissing) BorderStroke(2.dp, colors.alertPanelBorder) else BorderStroke(1.dp, colors.border)
             ),
         colors = CardDefaults.cardColors(
-            containerColor = if (isTargetMissing) colors.error.copy(alpha = 0.05f) else colors.cardBg
+            containerColor = if (isTargetMissing) colors.alertPanel else colors.cardBg
         ),
         shape = RoundedCornerShape(14.dp)
     ) {
@@ -211,20 +214,30 @@ fun DocTypeSection(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val logo = docLogoRes(docType)
-                if (logo != null) {
-                    Image(
-                        painter = painterResource(id = logo),
-                        contentDescription = null,
-                        modifier = Modifier.size((34 * docLogoScale(docType)).dp),
-                        contentScale = ContentScale.Fit
-                    )
-                } else {
-                    Icon(
-                        Icons.Default.Description,
-                        contentDescription = null,
-                        tint = if (isTargetMissing) colors.error else colors.primary,
-                        modifier = Modifier.size(34.dp)
-                    )
+                // Same soft plate as the landing page, so every document logo
+                // sits on one background tone.
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(IconPlate),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (logo != null) {
+                        Image(
+                            painter = painterResource(id = logo),
+                            contentDescription = null,
+                            modifier = Modifier.size((34 * docLogoScale(docType)).dp),
+                            contentScale = ContentScale.Fit
+                        )
+                    } else {
+                        Icon(
+                            Icons.Default.Description,
+                            contentDescription = null,
+                            tint = if (isTargetMissing) colors.alertPanelContent else BrandDark,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
                 }
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -232,7 +245,7 @@ fun DocTypeSection(
                         title,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (isTargetMissing) colors.error else colors.textPrimary
+                        color = if (isTargetMissing) colors.alertPanelContent else colors.textPrimary
                     )
                     Text(
                         "$count ${AppStrings.get(lang, "document")}${if (count == 1) "" else "s"}",

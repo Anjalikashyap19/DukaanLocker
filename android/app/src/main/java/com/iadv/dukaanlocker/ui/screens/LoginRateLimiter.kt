@@ -90,8 +90,8 @@ fun LoginLockoutBanner(colors: AppColors, remainingMs: Long) {
     if (remainingMs <= 0L) return
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = colors.error.copy(alpha = 0.08f)),
-        border = BorderStroke(1.dp, colors.error.copy(alpha = 0.35f)),
+        colors = CardDefaults.cardColors(containerColor = colors.alertPanel),
+        border = BorderStroke(1.dp, colors.alertPanelBorder),
         shape = RoundedCornerShape(12.dp)
     ) {
         Row(
@@ -99,9 +99,9 @@ fun LoginLockoutBanner(colors: AppColors, remainingMs: Long) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Icon(Icons.Default.AccessTime, contentDescription = null, tint = colors.error, modifier = Modifier.size(18.dp))
+            Icon(Icons.Default.AccessTime, contentDescription = null, tint = colors.alertPanelContent, modifier = Modifier.size(18.dp))
             Column {
-                Text("Too many failed attempts.", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = colors.error)
+                Text("Too many failed attempts.", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = colors.alertPanelContent)
                 Text(
                     "Try again in ${formatLoginLockout(remainingMs)}",
                     fontSize = 12.sp,

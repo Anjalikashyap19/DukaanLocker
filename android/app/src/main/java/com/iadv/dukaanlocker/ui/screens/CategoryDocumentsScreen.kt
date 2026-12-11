@@ -29,12 +29,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.iadv.dukaanlocker.ui.components.appBackground
 import com.iadv.dukaanlocker.R
 import com.iadv.dukaanlocker.ui.components.CircularBackButton
 import com.iadv.dukaanlocker.ui.model.BusinessCategories
 import com.iadv.dukaanlocker.ui.strings.AppStrings
 import com.iadv.dukaanlocker.ui.strings.LocalAppLanguage
 import com.iadv.dukaanlocker.ui.theme.AppColors
+import com.iadv.dukaanlocker.ui.theme.IconPlate
 import com.iadv.dukaanlocker.ui.theme.LocalAppColors
 
 // ── Category documents: docs required for a business category ────────────────
@@ -126,6 +128,7 @@ fun CategoryDocumentsScreen(
     onBack: () -> Unit
 ) {
     val colors = LocalAppColors.current
+    val lang = LocalAppLanguage.current
     val context = LocalContext.current
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf<String?>(categoryName) }
@@ -138,7 +141,7 @@ fun CategoryDocumentsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background)
+            .appBackground(colors)
             .verticalScroll(rememberScrollState())
     ) {
         // Header: back button + search bar
@@ -201,7 +204,7 @@ fun CategoryDocumentsScreen(
                     label = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = selectedCategory ?: "Category",
+                                text = AppStrings.get(lang, selectedCategory ?: "Category"),
                                 fontSize = 13.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -220,22 +223,22 @@ fun CategoryDocumentsScreen(
                 DropdownMenu(expanded = categoryExpanded, onDismissRequest = { categoryExpanded = false }) {
                     DropdownMenuItem(text = { Text(text = "All Documents") }, onClick = { selectedCategory = null; categoryExpanded = false })
                     BusinessCategories.all.forEach { cat ->
-                        DropdownMenuItem(text = { Text(text = cat) }, onClick = { selectedCategory = cat; categoryExpanded = false })
+                        DropdownMenuItem(text = { Text(text = AppStrings.get(lang, cat)) }, onClick = { selectedCategory = cat; categoryExpanded = false })
                     }
                 }
             }
         }
 
-        // Section header — full width, sharp edges, very light lavender background
+        // Section header — full width, sharp edges, light tint of the theme blue
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 14.dp)
-                .background(Color(0xFFE1E4F5))
+                .background(colors.primary.copy(alpha = 0.10f))
                 .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
             Text(
-                text = selectedCategory ?: "All Documents",
+                text = AppStrings.get(lang, selectedCategory ?: "All Documents"),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = colors.primary,
@@ -276,8 +279,7 @@ fun CategoryDocumentsScreen(
                             modifier = Modifier
                                 .size(46.dp)
                                 .clip(CircleShape)
-                                .background(doc.accent.copy(alpha = 0.10f))
-                                .border(1.dp, doc.accent.copy(alpha = 0.25f), CircleShape),
+                                .background(IconPlate),
                             contentAlignment = Alignment.Center
                         ) {
                             val logo = doc.logoRes ?: docLogoRes(doc.type)

@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun Modifier.topBarShadow(
     colors: AppColors = LocalAppColors.current,
-    enabled: Boolean = LocalIsDarkTheme.current
+    enabled: Boolean = LocalAppColors.current.isDark
 ): Modifier {
     if (!enabled) return this
     val hairline = colors.border.copy(alpha = 0.85f)

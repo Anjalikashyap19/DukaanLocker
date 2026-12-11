@@ -16,6 +16,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -74,6 +76,11 @@ fun MobileLoginScreen(
     val lockedActive = isLocked && waitSeconds > 0
 
     val focusManager = LocalFocusManager.current
+    val mobileFocusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(Unit) {
+        mobileFocusRequester.requestFocus()
+    }
 
     LaunchedEffect(isWaiting) {
         while (waitSeconds > 0) {
@@ -165,8 +172,8 @@ fun MobileLoginScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next),
                 keyboardActions = KeyboardActions(onNext = { focusManager.clearFocus(force = true) }),
                 singleLine = true,
-                enabled = step == "login" || step == "otp",
-                modifier = Modifier.fillMaxWidth(),
+                enabled = (step == "login" || step == "otp") && !isChecking,
+                modifier = Modifier.fillMaxWidth().focusRequester(mobileFocusRequester),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = colors.primary, unfocusedBorderColor = colors.border,
                     focusedLabelColor = colors.primary, cursorColor = colors.primary
@@ -205,6 +212,7 @@ fun MobileLoginScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus(force = true) }),
                         singleLine = true,
+                        enabled = !isChecking,
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = colors.primary, unfocusedBorderColor = colors.border,
@@ -271,6 +279,7 @@ fun MobileLoginScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
                         keyboardActions = KeyboardActions(onNext = { focusManager.clearFocus(force = true) }),
                         singleLine = true,
+                        enabled = !isChecking,
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = colors.primary, unfocusedBorderColor = colors.border,
@@ -298,6 +307,7 @@ fun MobileLoginScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus(force = true) }),
                         singleLine = true,
+                        enabled = !isChecking,
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = colors.primary, unfocusedBorderColor = colors.border,
@@ -443,7 +453,7 @@ fun MobileLoginScreen(
                         Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            AppStrings.get(lang, "RESEND OTP"),
+                            if (isWaiting) String.format(AppStrings.get(lang, "Resend in %s"), formatCountdown(waitSeconds)) else AppStrings.get(lang, "RESEND OTP"),
                             fontWeight = FontWeight.SemiBold, fontSize = 13.sp, letterSpacing = 0.5.sp
                         )
                     }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import com.iadv.dukaanlocker.ui.components.appBackground
 import com.iadv.dukaanlocker.ui.components.CircularBackButton
 import com.iadv.dukaanlocker.ui.components.headerTintFade
 import androidx.compose.material.icons.filled.Business
@@ -127,7 +128,7 @@ fun RegisterForm(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background)
+            .appBackground(colors)
             .headerTintFade(colors)
             .statusBarsPadding()
             .navigationBarsPadding()
@@ -193,7 +194,7 @@ fun RegisterForm(
                 )
                 Text(
                     AppStrings.get(lang, "Register with your Udyam registration"),
-                    fontSize = 10.sp,
+                    fontSize = 12.sp,
                     color = colors.textSecondary
                 )
             }
@@ -589,7 +590,7 @@ private fun PasswordMeter(
                     }
                 }
             },
-            fontSize = 10.sp
+            fontSize = 12.sp
         )
     }
 }

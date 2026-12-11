@@ -170,11 +170,22 @@ fun DocumentCard(
     var showApplyDialog by remember { mutableStateOf(false) }
     var showActions by remember { mutableStateOf(false) }
 
+    // Dark mode card look: the normal dark card surface with one pale gold
+    // edge bar down the left side. Light mode keeps the normal card look.
+    val darkCard = colors.isDark
+    val cardBg = colors.cardBg
+    val onCard = colors.textPrimary
+    val onCardMuted = colors.textSecondary
+    val actionBg = colors.primary.copy(alpha = 0.12f)
+    val actionTint = colors.primary
+    val fetchTint = colors.primary
+    val uploadTint = colors.uploadGreen
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = doc.status != "MISSING") { onView() },
-        colors = CardDefaults.cardColors(containerColor = colors.cardBg),
+        colors = CardDefaults.cardColors(containerColor = cardBg),
         shape = RoundedCornerShape(12.dp),
         border = BorderStroke(
             1.dp,
@@ -187,7 +198,17 @@ fun DocumentCard(
             }
         )
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Row(modifier = Modifier.height(IntrinsicSize.Min)) {
+            // Dark mode only: one border bar on the left side.
+            if (darkCard) {
+                Box(
+                    modifier = Modifier
+                        .width(4.dp)
+                        .fillMaxHeight()
+                        .background(PaleGold)
+                )
+            }
+            Column(modifier = Modifier.weight(1f).padding(14.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -199,8 +220,7 @@ fun DocumentCard(
                         modifier = Modifier
                             .size(40.dp)
                             .clip(CircleShape)
-                            .background(colors.primary.copy(alpha = 0.08f))
-                            .border(1.dp, colors.primary.copy(alpha = 0.2f), CircleShape),
+                            .background(IconPlate),
                         contentAlignment = Alignment.Center
                     ) {
                         if (logo != null) {
@@ -211,15 +231,15 @@ fun DocumentCard(
                                 contentScale = ContentScale.Fit
                             )
                         } else {
-                            Icon(Icons.Default.Description, contentDescription = null, tint = colors.primary, modifier = Modifier.size(22.dp))
+                            Icon(Icons.Default.Description, contentDescription = null, tint = BrandDark, modifier = Modifier.size(22.dp))
                         }
                     }
                     Spacer(modifier = Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(doc.name, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
+                        Text(doc.name, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = onCard)
                     Text(
                         docDescription(doc.type),
-                        fontSize = 11.sp, color = colors.textSecondary,
+                        fontSize = 12.sp, color = onCardMuted,
                         modifier = Modifier.padding(top = 2.dp)
                     )
                 }
@@ -235,17 +255,21 @@ fun DocumentCard(
                     doc.status == "UPLOADED" -> colors.success
                     else -> colors.error
                 }
+                // In dark mode the APPLY pill is a solid red button with white
+                // text. Light mode keeps its original tinted badge, unchanged.
+                val showsApplyRed = showApply && colors.isDark && !isExpired && !isExpiringSoon &&
+                    doc.status != "FETCHED" && doc.status != "UPLOADED"
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
-                        .background(badgeColor.copy(alpha = 0.15f))
+                        .background(if (showsApplyRed) ErrorColor else badgeColor.copy(alpha = 0.15f))
                         .border(
-                            1.dp,
-                            badgeColor.copy(alpha = 0.5f),
-                            RoundedCornerShape(6.dp)
+                            width = 1.dp,
+                            color = if (showsApplyRed) ErrorColor else badgeColor.copy(alpha = 0.5f),
+                            shape = RoundedCornerShape(6.dp)
                         )
                         .clickable(enabled = showApply && applyUrl != null && doc.status != "EXPIRED") { showApplyDialog = true }
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
                     Text(
                         when {
@@ -263,8 +287,8 @@ fun DocumentCard(
                             doc.status == "UPLOADED" -> AppStrings.get(lang, "UPLOADED")
                             else -> if (showApply) AppStrings.get(lang, "APPLY") else AppStrings.get(lang, "REQUIRED")
                         },
-                        fontSize = 10.sp, fontWeight = FontWeight.Bold,
-                        color = badgeColor
+                        fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                        color = if (showsApplyRed) Color.White else badgeColor
                     )
                 }
             }
@@ -280,10 +304,10 @@ fun DocumentCard(
                         onClick = onFetch,
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.primary.copy(alpha = 0.1f),
-                            contentColor = colors.primary
+                            containerColor = fetchTint.copy(alpha = 0.1f),
+                            contentColor = fetchTint
                         ),
-                        border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.5f)),
+                        border = BorderStroke(1.dp, fetchTint.copy(alpha = 0.5f)),
                         shape = RoundedCornerShape(8.dp),
                         contentPadding = PaddingValues(vertical = 6.dp)
                     ) {
@@ -299,10 +323,10 @@ fun DocumentCard(
                         onClick = onUpload,
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.uploadGreen.copy(alpha = 0.1f),
-                            contentColor = colors.uploadGreen
+                            containerColor = uploadTint.copy(alpha = 0.1f),
+                            contentColor = uploadTint
                         ),
-                        border = BorderStroke(1.dp, colors.uploadGreen.copy(alpha = 0.5f)),
+                        border = BorderStroke(1.dp, uploadTint.copy(alpha = 0.5f)),
                         shape = RoundedCornerShape(8.dp),
                         contentPadding = PaddingValues(vertical = 6.dp)
                     ) {
@@ -319,13 +343,13 @@ fun DocumentCard(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         if (doc.regNumber.isNotBlank()) {
-                            Text("${AppStrings.get(lang, "REG:")} ${doc.regNumber}", fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, color = colors.textPrimary)
+                            Text("${AppStrings.get(lang, "REG:")} ${doc.regNumber}", fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, color = onCard)
                         }
                         if (doc.expiryDate.isNotBlank()) {
-                            Text("${AppStrings.get(lang, "Exp:")} ${formatExpiryBodyDate(doc.expiryDate)}", fontSize = 10.sp, color = colors.textSecondary)
+                            Text("${AppStrings.get(lang, "Exp:")} ${formatExpiryBodyDate(doc.expiryDate)}", fontSize = 12.sp, color = onCardMuted)
                         }
                         if (doc.status == "UPLOADED" && !doc.fileUrl.isNullOrBlank()) {
-                            Text(AppStrings.get(lang, "✓ Certificate uploaded"), fontSize = 10.sp, color = colors.success, fontWeight = FontWeight.Medium)
+                            Text(AppStrings.get(lang, "✓ Certificate uploaded"), fontSize = 12.sp, color = colors.success, fontWeight = FontWeight.Medium)
                         }
                     }
 
@@ -338,18 +362,19 @@ fun DocumentCard(
                             modifier = Modifier
                                 .size(32.dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(colors.primary.copy(alpha = 0.12f))
+                                .background(actionBg)
                         ) {
                             Icon(
                                 Icons.Default.MoreVert,
                                 contentDescription = AppStrings.get(lang, "More Actions"),
-                                tint = colors.primary,
+                                tint = actionTint,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
                     }
                 }
             }
+        }
         }
     }
 
@@ -456,7 +481,7 @@ private fun DocumentActionsSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = androidx.compose.ui.graphics.Color(0xFFE6EDF2),
+        containerColor = colors.cardBg,
         contentColor = colors.textPrimary,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         dragHandle = { BottomSheetDefaults.DragHandle(color = colors.border) }
@@ -579,7 +604,7 @@ fun CertificateField(
 ) {
     val effectiveTextColor = if (textColor == Color.Unspecified) colors.textPrimary else textColor
     Column {
-        Text(label.uppercase(), fontSize = 9.sp, fontWeight = FontWeight.Bold, color = colors.textSecondary.copy(alpha = 0.6f), letterSpacing = 0.5.sp)
+        Text(label.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colors.textSecondary.copy(alpha = 0.6f), letterSpacing = 0.5.sp)
         Text(value, fontSize = if (isHighlight) 14.sp else 12.sp, fontWeight = if (isHighlight) FontWeight.Bold else FontWeight.Normal,
             color = effectiveTextColor, fontFamily = if (isHighlight) FontFamily.Monospace else FontFamily.Default)
         Spacer(modifier = Modifier.height(2.dp))

@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.iadv.dukaanlocker.ui.components.appBackground
 import com.iadv.dukaanlocker.ui.components.SkeletonBusinessCard
 import com.iadv.dukaanlocker.ui.components.EmptyStateView
 import com.iadv.dukaanlocker.ui.components.ShimmerEffect
@@ -104,7 +105,7 @@ fun OwnerHomeScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background)
+            .appBackground(colors)
     ) {
         Column(
             modifier = Modifier
@@ -144,14 +145,15 @@ fun OwnerHomeScreen(
                                             modifier = Modifier
                                                 .align(Alignment.TopEnd)
                                                 .padding(end = 4.dp, top = 4.dp)
-                                                .size(16.dp)
+                                                .size(20.dp)
                                                 .clip(CircleShape)
-                                                .background(Color.Red),
+                                                // Red in both themes so an unread count stands out.
+                                                .background(ErrorColor),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Text(
                                                 if (unreadNotificationCount > 9) "9+" else "$unreadNotificationCount",
-                                                fontSize = 9.sp,
+                                                fontSize = 12.sp,
                                                 color = Color.White,
                                                 fontWeight = FontWeight.Bold
                                             )
@@ -321,7 +323,7 @@ fun OwnerHomeScreen(
                                         Text(
                                              if (biometricLoginEnabled) AppStrings.get(lang, "Auto-login with fingerprint enabled") else AppStrings.get(lang, "Enable fingerprint auto-login"),
                                             color = colors.textSecondary,
-                                            fontSize = 11.sp
+                                            fontSize = 12.sp
                                         )
                                     }
                                 }
@@ -352,9 +354,9 @@ fun OwnerHomeScreen(
                             showSettings = false
                             showLogoutDialog = true
                         }) {
-                            Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = Color.Red, modifier = Modifier.size(18.dp))
+                            Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = colors.error, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                             Text(AppStrings.get(lang, "Logout & Clear Session"), color = Color.Red, fontWeight = FontWeight.Bold)
+                             Text(AppStrings.get(lang, "Logout & Clear Session"), color = colors.error, fontWeight = FontWeight.Bold)
                         }
                     }
                 },
@@ -392,10 +394,10 @@ fun OwnerHomeScreen(
                             showLogoutDialog = false
                             onLogout()
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.Red),
+                        colors = ButtonDefaults.buttonColors(containerColor = colors.error),
                         shape = RoundedCornerShape(8.dp)
                     ) {
-                        Text(AppStrings.get(lang, "Logout"), color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(AppStrings.get(lang, "Logout"), color = colors.textOnPrimary, fontWeight = FontWeight.Bold)
                     }
                 },
                 dismissButton = {
@@ -425,8 +427,9 @@ fun OwnerHomeScreen(
                     .padding(20.dp)
                     .navigationBarsPadding()
                     .scale(pulseScale),
-                containerColor = colors.primary,
-                contentColor = colors.background,
+                // Dark mode gives the add button the pale gold accent.
+                containerColor = if (colors.isDark) PaleGold else colors.primary,
+                contentColor = if (colors.isDark) BgDark else colors.background,
                 shape = RoundedCornerShape(16.dp),
                 elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 10.dp, pressedElevation = 14.dp)
             ) {
@@ -449,7 +452,7 @@ private fun PrimaryBadge() {
     ) {
         Text(
             AppStrings.get(lang, "PRIMARY"),
-            fontSize = 9.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             color = colors.primary,
             letterSpacing = 0.5.sp,
@@ -480,7 +483,7 @@ private fun BusinessCard(
             .clickable(onClick = onSelect),
         // Matches the selected-category header on the category documents screen.
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        border = BorderStroke(1.dp, Color(0xFF9AA3C4)),
+        border = BorderStroke(1.dp, colors.border),
         shape = RoundedCornerShape(12.dp)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -509,12 +512,12 @@ private fun BusinessCard(
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            AppStrings.get(lang, business.category), fontSize = 11.sp, color = colors.textSecondary,
+                            AppStrings.get(lang, business.category), fontSize = 12.sp, color = colors.textSecondary,
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false)
                         )
-                        Text(" • ", fontSize = 11.sp, color = colors.textSecondary.copy(alpha = 0.3f))
-                        Text(business.scale, fontSize = 11.sp, color = colors.textSecondary)
+                        Text(" • ", fontSize = 12.sp, color = colors.textSecondary.copy(alpha = 0.3f))
+                        Text(business.scale, fontSize = 12.sp, color = colors.textSecondary)
                     }
                 }
                 IconButton(onClick = onEdit, modifier = Modifier.size(48.dp)) {
@@ -530,7 +533,7 @@ private fun BusinessCard(
             ) {
                 Text(business.ownerName, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = colors.textPrimary.copy(alpha = 0.8f))
                 if (business.city.isNotBlank() || business.state.isNotBlank()) {
-                    Text("  •  ", fontSize = 11.sp, color = colors.textSecondary.copy(alpha = 0.3f))
+                    Text("  •  ", fontSize = 12.sp, color = colors.textSecondary.copy(alpha = 0.3f))
                     Icon(Icons.Default.LocationOn, contentDescription = null, tint = colors.textSecondary.copy(alpha = 0.5f), modifier = Modifier.size(12.dp))
                     Spacer(modifier = Modifier.width(2.dp))
                     Text(
@@ -539,14 +542,14 @@ private fun BusinessCard(
                             if (business.city.isNotBlank() && business.state.isNotBlank()) append(", ")
                             if (business.state.isNotBlank()) append(business.state)
                         },
-                        fontSize = 11.sp, color = colors.textSecondary, maxLines = 1
+                        fontSize = 12.sp, color = colors.textSecondary, maxLines = 1
                     )
                 }
                 if (business.branchName.isNotBlank()) {
-                    Text("  •  ", fontSize = 11.sp, color = colors.textSecondary.copy(alpha = 0.3f))
+                    Text("  •  ", fontSize = 12.sp, color = colors.textSecondary.copy(alpha = 0.3f))
                     Icon(Icons.Default.Business, contentDescription = null, tint = colors.textSecondary.copy(alpha = 0.5f), modifier = Modifier.size(12.dp))
                     Spacer(modifier = Modifier.width(2.dp))
-                    Text(business.branchName, fontSize = 11.sp, color = colors.textSecondary, maxLines = 1)
+                    Text(business.branchName, fontSize = 12.sp, color = colors.textSecondary, maxLines = 1)
                 }
             }
 
@@ -561,7 +564,7 @@ private fun BusinessCard(
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         bizManagers.map { it.managerName }.joinToString(", "),
-                        fontSize = 11.sp, color = colors.secondary, maxLines = 1
+                        fontSize = 12.sp, color = colors.secondary, maxLines = 1
                     )
                 }
             }
@@ -685,7 +688,7 @@ private fun BusinessDetailView(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column {
-                    Text(AppStrings.get(lang, "DOCUMENT COMPLIANCE"), fontSize = 11.sp, color = colors.textSecondary, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Text(AppStrings.get(lang, "DOCUMENT COMPLIANCE"), fontSize = 12.sp, color = colors.textSecondary, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                     Text(
                         if (progress == 1f) AppStrings.get(lang, "ALL DOCUMENTS SECURED ✓")
                         else "$secured ${AppStrings.get(lang, "of")} $total ${AppStrings.get(lang, "documents completed")}",
@@ -701,7 +704,7 @@ private fun BusinessDetailView(
                         trackColor = colors.border,
                         strokeWidth = 4.dp
                     )
-                    Text("$secured/$total", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
+                    Text("$secured/$total", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
                 }
             }
 
@@ -721,7 +724,7 @@ private fun BusinessDetailView(
         // Required Documents Section
         Text(
             text = AppStrings.get(lang, "REQUIRED DOCUMENTS"),
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             color = colors.textSecondary,
             letterSpacing = 1.sp,

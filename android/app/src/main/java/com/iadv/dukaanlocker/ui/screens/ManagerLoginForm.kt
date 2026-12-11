@@ -129,13 +129,13 @@ fun ManagerLoginForm(
         ) {
             Text(
                 AppStrings.get(lang, "Access code is 6 characters"),
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 color = colors.textSecondary.copy(alpha = 0.7f)
             )
             Spacer(modifier = Modifier.weight(1f))
             Text(
                 "${accessCode.length}/6",
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.primary.copy(alpha = 0.8f)
             )

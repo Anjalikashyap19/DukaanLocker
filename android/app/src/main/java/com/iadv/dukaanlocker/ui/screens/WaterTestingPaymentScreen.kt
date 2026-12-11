@@ -233,13 +233,13 @@ fun WaterTestingPaymentScreen(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.Payment, contentDescription = null, tint = Color(0xFFFFFFFF), modifier = Modifier.size(20.dp))
+                    Icon(Icons.Default.Payment, contentDescription = null, tint = colors.textOnPrimary, modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Pay ${result.breakdown?.totalAmount?.let { "\u20B9${formatAmount(it)}" } ?: "\u20B90.00"}",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFFFFFFF)
+                        color = colors.textOnPrimary
                     )
                 }
             }
@@ -274,7 +274,7 @@ fun WaterTestingPaymentScreen(
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = colors.primary)
                 ) {
-                    Text("Done", fontWeight = FontWeight.Bold, color = Color(0xFFFFFFFF))
+                    Text("Done", fontWeight = FontWeight.Bold, color = colors.textOnPrimary)
                 }
             }
         }
