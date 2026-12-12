@@ -8,6 +8,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Business
@@ -31,7 +32,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -64,17 +64,18 @@ fun BottomNavBar(
     val language = LocalAppLanguage.current
     val isDark = colors.isDark
 
-    // Light mode keeps the premium blue bar with white labels. Dark mode uses
-    // the card surface and marks the selected tab with the pale gold accent.
+    // Dark mode: card surface bar with the gold accent on the selected tab.
+    // Light mode: the blue bar (BrandDark navy) with white labels.
+    val barGold = if (isDark) PaleGold else Color.White
     val navContainerColor = if (isDark) colors.cardBg else BrandDark
-    val selectedIconColor = if (isDark) PaleGold else Color.White
-    val unselectedIconColor = if (isDark) colors.textSecondary.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.70f)
-    val selectedTextColor = if (isDark) PaleGold else Color.White
-    val unselectedTextColor = if (isDark) colors.textSecondary.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.70f)
-    // Dark mode shows the selected tab as a faint gold pill, so the warm
-    // accent carries the selection without a bright plate.
-    val pillColor = if (isDark) PaleGold.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.20f)
-    val spotlightColor = if (isDark) PaleGold else Color.White
+    val selectedIconColor = if (isDark) OnGold else Color.White
+    val unselectedIconColor =
+        if (isDark) colors.textSecondary.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.62f)
+    val selectedTextColor = if (isDark) barGold else Color.White
+    val unselectedTextColor =
+        if (isDark) colors.textSecondary.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.62f)
+    // Glow behind the bar: gold in both themes.
+    val glowColor = if (isDark) PaleGold else GoldLight
 
     val items = buildList {
         add(BottomNavItem.Home)
@@ -84,11 +85,39 @@ fun BottomNavBar(
         add(BottomNavItem.Settings)
     }
 
+    // One wide pool of light sits behind the bar, under the selected tab. It
+    // slides with the selection so the whole nav area keeps the glow.
+    val selectedIndex = items.indexOfFirst { it.tab == currentTab }.coerceAtLeast(0)
+    val spotFraction by animateFloatAsState(
+        targetValue = (selectedIndex + 0.5f) / items.size,
+        animationSpec = tween(320, easing = FastOutSlowInEasing),
+        label = "navSpotMove"
+    )
+    val poolAlpha = if (isDark) 0.26f else 0.18f
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .drawBehind {
+                val cx = (0.03f + 0.94f * spotFraction) * size.width
+                val cy = if (isDark) size.height * 0.92f else size.height * 0.52f
+                val radius = if (isDark) size.width * 0.38f else size.width * 0.60f
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            glowColor.copy(alpha = poolAlpha),
+                            glowColor.copy(alpha = poolAlpha * 0.40f),
+                            Color.Transparent
+                        ),
+                        center = Offset(cx, cy),
+                        radius = radius
+                    ),
+                    radius = radius,
+                    center = Offset(cx, cy)
+                )
+            },
         contentAlignment = Alignment.Center
     ) {
         Card(
@@ -106,7 +135,7 @@ fun BottomNavBar(
             shape = RoundedCornerShape(22.dp),
             border = BorderStroke(
                 1.dp,
-                if (isDark) colors.border else BrandDark.copy(alpha = 0.3f)
+                if (isDark) colors.border else BrandDark
             )
         ) {
             Row(
@@ -127,18 +156,21 @@ fun BottomNavBar(
                         targetValue = if (isSelected) selectedTextColor else unselectedTextColor,
                         label = "textColor"
                     )
-                    val pillColor by animateColorAsState(
-                        targetValue = if (isSelected) pillColor else Color.Transparent,
-                        animationSpec = tween(200, easing = FastOutSlowInEasing),
-                        label = "navPill"
+                    // Selected tab: a filled gold circle holds the icon, with a
+                    // soft gold halo. No plate behind the whole cell.
+                    val plateColor by animateColorAsState(
+                        targetValue = when {
+                            !isSelected -> Color.Transparent
+                            isDark -> barGold
+                            else -> Color.White.copy(alpha = 0.18f)
+                        },
+                        animationSpec = tween(220, easing = FastOutSlowInEasing),
+                        label = "navPlate"
                     )
-                    // Spotlight: a soft glow that fades in behind the selected
-                    // tab. White in light mode (kept low so the white label
-                    // stays readable), pale gold in dark mode.
-                    val spotlightAlpha by animateFloatAsState(
-                        targetValue = if (!isSelected) 0f else if (isDark) 0.45f else 0.28f,
-                        animationSpec = tween(260, easing = FastOutSlowInEasing),
-                        label = "navSpotlight"
+                    val haloAlpha by animateFloatAsState(
+                        targetValue = if (isSelected) (if (isDark) 0.42f else 0.22f) else 0f,
+                        animationSpec = tween(220, easing = FastOutSlowInEasing),
+                        label = "navHalo"
                     )
 
                     Column(
@@ -146,59 +178,41 @@ fun BottomNavBar(
                             .weight(1f)
                             .clip(RoundedCornerShape(14.dp))
                             .clickable { onNavigate(item.tab) }
-                            .background(pillColor)
-                            .drawBehind {
-                                if (spotlightAlpha <= 0f) return@drawBehind
-                                val w = size.width
-                                val h = size.height
-
-                                // A soft bloom just under the top edge.
-                                val bloom = w * 1.10f
-                                drawCircle(
-                                    brush = Brush.radialGradient(
-                                        colors = listOf(
-                                            spotlightColor.copy(alpha = spotlightAlpha * 0.70f),
-                                            Color.Transparent
-                                        ),
-                                        center = Offset(w / 2f, 0f),
-                                        radius = bloom
-                                    ),
-                                    radius = bloom,
-                                    center = Offset(w / 2f, 0f)
-                                )
-
-                                // The beam: narrow at the top, wide at the bottom.
-                                val cone = Path().apply {
-                                    moveTo(w * 0.34f, 0f)
-                                    lineTo(w * 0.66f, 0f)
-                                    lineTo(w, h)
-                                    lineTo(0f, h)
-                                    close()
-                                }
-                                drawPath(
-                                    path = cone,
-                                    brush = Brush.verticalGradient(
-                                        colors = listOf(
-                                            spotlightColor.copy(alpha = spotlightAlpha * 0.85f),
-                                            spotlightColor.copy(alpha = spotlightAlpha * 0.30f),
-                                            Color.Transparent
-                                        ),
-                                        startY = 0f,
-                                        endY = h
-                                    )
-                                )
-                            }
                             .heightIn(min = 54.dp)
-                            .padding(vertical = 5.dp),
+                            .padding(vertical = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        Icon(
-                            imageVector = if (isSelected) item.selectedIcon else item.unselectedIcon,
-                            contentDescription = item.labelKey,
-                            tint = iconColor,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .drawBehind {
+                                    if (haloAlpha <= 0f) return@drawBehind
+                                    val r = size.minDimension * 1.35f
+                                    drawCircle(
+                                        brush = Brush.radialGradient(
+                                            colors = listOf(
+                                                barGold.copy(alpha = haloAlpha),
+                                                Color.Transparent
+                                            ),
+                                            center = center,
+                                            radius = r
+                                        ),
+                                        radius = r,
+                                        center = center
+                                    )
+                                }
+                                .clip(CircleShape)
+                                .background(plateColor),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (isSelected) item.selectedIcon else item.unselectedIcon,
+                                contentDescription = item.labelKey,
+                                tint = iconColor,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = AppStrings.get(language, item.labelKey),

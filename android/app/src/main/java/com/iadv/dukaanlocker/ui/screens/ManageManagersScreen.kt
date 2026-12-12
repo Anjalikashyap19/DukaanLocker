@@ -88,7 +88,11 @@ fun ManageManagersScreen(
                 // Add Manager Button
                 Button(
                     onClick = { showAddDialog = true },
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.background),
+                    // Light mode uses the bottom navigation bar colour.
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (colors.isDark) colors.primary else BrandDark,
+                        contentColor = if (colors.isDark) colors.background else Color.White
+                    ),
                     shape = RoundedCornerShape(10.dp),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                 ) {
@@ -479,7 +483,10 @@ private fun AddManagerDialog(
                         onClick = { onConfirm(managerName, selectedBusinessIds.toList()) },
                         enabled = managerName.isNotBlank() && selectedBusinessIds.isNotEmpty(),
                         modifier = Modifier.weight(1.5f),
-                        colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.background),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (colors.isDark) colors.primary else BrandDark,
+                            contentColor = if (colors.isDark) colors.background else Color.White
+                        ),
                         shape = RoundedCornerShape(10.dp)
                     ) {
                         Text(AppStrings.get(lang, "Create Manager"), fontWeight = FontWeight.Bold)

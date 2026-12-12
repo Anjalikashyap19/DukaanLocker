@@ -62,7 +62,6 @@ import com.iadv.dukaanlocker.AppViewModel
 import com.iadv.dukaanlocker.BuildConfig
 import com.iadv.dukaanlocker.SupportInfo
 import com.iadv.dukaanlocker.ui.components.FieldErrorText
-import com.iadv.dukaanlocker.ui.components.LauncherLogo
 import com.iadv.dukaanlocker.ui.strings.AppStrings
 import com.iadv.dukaanlocker.ui.strings.LocalAppLanguage
 import com.iadv.dukaanlocker.ui.theme.*
@@ -172,8 +171,8 @@ fun HelpSupportScreen(
                         Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null, tint = colors.success, modifier = Modifier.size(24.dp))
                         Spacer(modifier = Modifier.width(16.dp))
                         Column {
-                            Text("WhatsApp", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.textPrimary)
-                            Text("Chat with us on WhatsApp", fontSize = 13.sp, color = colors.textSecondary)
+                            Text(AppStrings.get(lang, "WhatsApp"), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.textPrimary)
+                            Text(AppStrings.get(lang, "Chat with us on WhatsApp"), fontSize = 13.sp, color = colors.textSecondary)
                         }
                     }
                 }
@@ -323,7 +322,7 @@ fun VerifyMobileForPasswordChange(
                             isError = false
                         },
                         label = { Text(AppStrings.get(lang, "OTP"), color = colors.textSecondary) },
-                        placeholder = { Text("6-digit OTP", color = colors.textSecondary.copy(alpha = 0.4f)) },
+                        placeholder = { Text(AppStrings.get(lang, "6-digit OTP"), color = colors.textSecondary.copy(alpha = 0.4f)) },
                         leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp)) },
                         isError = otpError,
                         supportingText = if (otpError) {
@@ -452,11 +451,13 @@ fun VerifyMobileForPasswordChange(
                         }
                     },
                     enabled = !isChecking,
+                    // Light mode uses the bottom navigation bar colour, the same
+                    // as Get Started. Dark mode keeps the gold button.
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.primary,
-                        contentColor = colors.background,
-                        disabledContainerColor = colors.primary.copy(alpha = 0.35f),
-                        disabledContentColor = colors.background.copy(alpha = 0.7f)
+                        containerColor = if (colors.isDark) colors.primary else BrandDark,
+                        contentColor = if (colors.isDark) colors.background else Color.White,
+                        disabledContainerColor = (if (colors.isDark) colors.primary else BrandDark).copy(alpha = 0.35f),
+                        disabledContentColor = (if (colors.isDark) colors.background else Color.White).copy(alpha = 0.7f)
                     ),
                     modifier = Modifier.fillMaxWidth().height(50.dp),
                     shape = RoundedCornerShape(14.dp)
@@ -501,57 +502,104 @@ fun AboutAppScreen(
     lang: String
 ) {
     val scrollState = rememberScrollState()
-    Column(modifier = Modifier.fillMaxWidth().appBackground(colors).imePadding().verticalScroll(scrollState)) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+    Column(
+        modifier = Modifier.fillMaxWidth().appBackground(colors).verticalScroll(scrollState)
+            .padding(horizontal = 20.dp, vertical = 22.dp)
+    ) {
+        // Opening statement, like a short summary card on a policy page.
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = colors.cardBg),
+            border = BorderStroke(1.dp, colors.border),
+            shape = RoundedCornerShape(18.dp)
         ) {
-            LauncherLogo(modifier = Modifier.size(72.dp))
-            Text("Dukaan Locker", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
-            Text(AppStrings.get(lang, "Version") + " ${BuildConfig.VERSION_NAME}", fontSize = 13.sp, color = colors.textSecondary)
-            Text(
-                AppStrings.get(lang, "Secure business document vault with auto-fetch and renewal reminders"),
-                fontSize = 13.sp,
-                lineHeight = 19.sp,
-                color = colors.textSecondary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 4.dp, start = 8.dp, end = 8.dp)
-            )
-
-            Card(
-                modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
-                colors = CardDefaults.cardColors(containerColor = colors.cardBg),
-                border = BorderStroke(1.dp, colors.border),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
-                ) {
-                    DetailRow(title = AppStrings.get(lang, "Bank-Grade Security"), description = AppStrings.get(lang, "Your documents stay encrypted and private in one vault."), colors = colors)
-                    HorizontalDivider(color = colors.border)
-                    DetailRow(title = AppStrings.get(lang, "Renewal Reminders"), description = AppStrings.get(lang, "Never miss an expiry - get timely alerts for every important document."), colors = colors)
-                    HorizontalDivider(color = colors.border)
-                    DetailRow(title = AppStrings.get(lang, "Auto-Fetch Documents"), description = AppStrings.get(lang, "Fetch official certificates directly from government portals."), colors = colors)
-                    HorizontalDivider(color = colors.border)
-                    DetailRow(title = AppStrings.get(lang, "Multi-Business Support"), description = AppStrings.get(lang, "Manage multiple businesses and assign managers with unique access codes."), colors = colors)
-                    HorizontalDivider(color = colors.border)
-                    DetailRow(title = AppStrings.get(lang, "Multi-Language"), description = AppStrings.get(lang, "Available in 11 Indian languages including Hindi, Bengali, Gujarati, Marathi, Tamil, Telugu and more."), colors = colors)
-                    HorizontalDivider(color = colors.border)
-                    DetailRow(title = AppStrings.get(lang, "App Lock"), description = AppStrings.get(lang, "Optional fingerprint/PIN authentication on app open for extra security."), colors = colors)
-                }
+            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 22.dp)) {
+                Text(
+                    AppStrings.get(lang, "Your business documents stay private."),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = 25.sp,
+                    color = colors.textPrimary
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    AppStrings.get(lang, "No ads. No tracking. No selling of your data. Your records stay in your account and on your device."),
+                    fontSize = 13.sp,
+                    lineHeight = 20.sp,
+                    color = colors.textSecondary
+                )
             }
         }
+
+        Spacer(modifier = Modifier.height(26.dp))
+
+        AboutSection(
+            title = AppStrings.get(lang, "About the app"),
+            body = AppStrings.get(lang, "Dukaan Locker keeps your licences, certificates and renewals in one place. Add your business, fetch documents from official portals and get a reminder before each expiry. The app works in 11 Indian languages."),
+            colors = colors
+        )
+
+        AboutDivider(colors)
+
+        AboutSection(
+            title = AppStrings.get(lang, "Data Security"),
+            body = AppStrings.get(lang, "We protect your data with encryption when it moves and when it is stored. Only you and the managers you invite can open your documents. App Lock adds a fingerprint or PIN check each time the app opens."),
+            colors = colors
+        )
+
+        AboutDivider(colors)
+
+        AboutSection(
+            title = AppStrings.get(lang, "Your control"),
+            body = AppStrings.get(lang, "You can edit your profile, remove a manager, move documents to Bin or delete your account at any time. For help, open Help & Support."),
+            colors = colors
+        )
+
+        AboutDivider(colors)
+
+        AboutSection(
+            title = AppStrings.get(lang, "Auto-fetch and reminders"),
+            body = AppStrings.get(lang, "Auto-Fetch gets official certificates from government portals with the registration number you give. Renewal reminders tell you before a document expires, so you never pay a late fee."),
+            colors = colors
+        )
+
+        Spacer(modifier = Modifier.height(28.dp))
+
+        Text(
+            "Dukaan Locker \u00b7 " + AppStrings.get(lang, "Version") + " ${BuildConfig.VERSION_NAME}",
+            fontSize = 12.sp,
+            color = colors.textSecondary.copy(alpha = 0.8f),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 
 @Composable
-private fun DetailRow(title: String, description: String, colors: AppColors) {
-    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
-        Text(title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
-        Spacer(modifier = Modifier.height(3.dp))
-        Text(description, fontSize = 13.sp, lineHeight = 19.sp, color = colors.textSecondary)
+private fun AboutSection(title: String, body: String, colors: AppColors) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            title,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold,
+            color = colors.textPrimary
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            body,
+            fontSize = 13.sp,
+            lineHeight = 21.sp,
+            color = colors.textSecondary
+        )
     }
+}
+
+@Composable
+private fun AboutDivider(colors: AppColors) {
+    HorizontalDivider(
+        modifier = Modifier.padding(vertical = 20.dp),
+        color = colors.border
+    )
 }
 
 @Composable
@@ -612,9 +660,9 @@ fun FeedbackScreen(
                 },
                 enabled = rating > 0,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.primary,
-                    contentColor = colors.background,
-                    disabledContainerColor = colors.primary.copy(alpha = 0.35f)
+                    containerColor = if (colors.isDark) colors.primary else BrandDark,
+                    contentColor = if (colors.isDark) colors.background else Color.White,
+                    disabledContainerColor = (if (colors.isDark) colors.primary else BrandDark).copy(alpha = 0.35f)
                 ),
                 modifier = Modifier.fillMaxWidth().height(50.dp),
                 shape = RoundedCornerShape(14.dp)
@@ -644,23 +692,6 @@ fun sendFeedback(context: android.content.Context, rating: Int, comment: String)
     try {
         context.startActivity(intent)
     } catch (e: Exception) {}
-}
-
-@Composable
-private fun ProfileAvatar(name: String, colors: AppColors, size: Dp = 46.dp) {
-    Box(
-        modifier = Modifier
-            .size(size)
-            .background(colors.primary.copy(alpha = 0.10f), CircleShape),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?",
-            fontSize = (size.value / 2.2f).sp,
-            fontWeight = FontWeight.Bold,
-            color = colors.primary
-        )
-    }
 }
 
 private fun roleLabel(role: String, lang: String): String = when (role.uppercase()) {
@@ -708,8 +739,6 @@ private fun ProfileEntryCard(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ProfileAvatar(name = userName, colors = colors)
-            Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     userName.ifBlank { AppStrings.get(lang, "User Profile") },
@@ -765,8 +794,6 @@ private fun UserProfileScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                ProfileAvatar(name = userName, colors = colors, size = 60.dp)
-                Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     userName.ifBlank { AppStrings.get(lang, "User Profile") },
                     fontSize = 20.sp,
@@ -967,7 +994,14 @@ private fun EditContactScreen(
                 }
             },
             modifier = Modifier.fillMaxWidth(),
-            enabled = value.isNotBlank() && (!codeSent || code.isNotBlank()) && !busy
+            enabled = value.isNotBlank() && (!codeSent || code.isNotBlank()) && !busy,
+            // Send OTP / Send Verification Code: dark nav colour in light mode.
+            colors = ButtonDefaults.buttonColors(
+                containerColor = if (colors.isDark) colors.primary else BrandDark,
+                contentColor = if (colors.isDark) colors.background else Color.White,
+                disabledContainerColor = (if (colors.isDark) colors.primary else BrandDark).copy(alpha = 0.35f),
+                disabledContentColor = (if (colors.isDark) colors.background else Color.White).copy(alpha = 0.7f)
+            )
         ) {
             Text(
                 if (!codeSent) {

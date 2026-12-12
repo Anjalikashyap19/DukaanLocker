@@ -165,7 +165,7 @@ fun CategoryDocumentsScreen(
                 singleLine = true,
                 shape = RoundedCornerShape(20.dp),
                 textStyle = LocalTextStyle.current.copy(fontSize = 14.sp, lineHeight = 18.sp),
-                placeholder = { Text(text = "Search for documents", fontSize = 14.sp, lineHeight = 18.sp) },
+                placeholder = { Text(text = AppStrings.get(lang, "Search for documents"), fontSize = 14.sp, lineHeight = 18.sp) },
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Default.Search,
@@ -221,7 +221,7 @@ fun CategoryDocumentsScreen(
                     }
                 )
                 DropdownMenu(expanded = categoryExpanded, onDismissRequest = { categoryExpanded = false }) {
-                    DropdownMenuItem(text = { Text(text = "All Documents") }, onClick = { selectedCategory = null; categoryExpanded = false })
+                    DropdownMenuItem(text = { Text(text = AppStrings.get(lang, "All Documents")) }, onClick = { selectedCategory = null; categoryExpanded = false })
                     BusinessCategories.all.forEach { cat ->
                         DropdownMenuItem(text = { Text(text = AppStrings.get(lang, cat)) }, onClick = { selectedCategory = cat; categoryExpanded = false })
                     }
@@ -258,7 +258,7 @@ fun CategoryDocumentsScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "No documents found for this search",
+                    text = AppStrings.get(lang, "No documents found for this search"),
                     fontSize = 13.sp,
                     color = colors.textSecondary,
                     textAlign = TextAlign.Center
@@ -322,7 +322,7 @@ fun CategoryDocumentsScreen(
                                 }
                             ) {
                                 Text(
-                                    text = AppStrings.get(LocalAppLanguage.current, "APPLY"),
+                                    text = AppStrings.get(LocalAppLanguage.current, "Apply New"),
                                     color = colors.primary,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 12.sp

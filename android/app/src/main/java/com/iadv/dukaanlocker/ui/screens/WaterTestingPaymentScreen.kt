@@ -123,7 +123,7 @@ fun WaterTestingPaymentScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             CircularBackButton(onClick = onBack)
-            Text("Water Testing Payment", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
+            Text(AppStrings.get(lang, "Water Testing Payment"), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
             IconButton(onClick = {}) {
                 Icon(Icons.Default.Payment, contentDescription = null, tint = colors.primary, modifier = Modifier.size(24.dp))
             }
@@ -133,7 +133,7 @@ fun WaterTestingPaymentScreen(
 
         // Info text
         Text(
-            text = "Select your water testing package",
+            text = AppStrings.get(lang, "Select your water testing package"),
             fontSize = 14.sp,
             color = colors.textSecondary,
             modifier = Modifier.fillMaxWidth()
@@ -170,13 +170,13 @@ fun WaterTestingPaymentScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = label,
+                                text = AppStrings.get(lang, label),
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = colors.textPrimary
                             )
                             Text(
-                                text = "Water testing certificate - ${type.lowercase()}",
+                                text = "${AppStrings.get(lang, "Water testing certificate - ")}${AppStrings.get(lang, label)}",
                                 fontSize = 12.sp,
                                 color = colors.textSecondary
                             )
@@ -226,20 +226,23 @@ fun WaterTestingPaymentScreen(
                 },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = colors.primary)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (colors.isDark) colors.primary else BrandDark,
+                    contentColor = if (colors.isDark) colors.textOnPrimary else Color.White
+                )
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.Payment, contentDescription = null, tint = colors.textOnPrimary, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Default.Payment, contentDescription = null, tint = if (colors.isDark) colors.textOnPrimary else Color.White, modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Pay ${result.breakdown?.totalAmount?.let { "\u20B9${formatAmount(it)}" } ?: "\u20B90.00"}",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = colors.textOnPrimary
+                        color = if (colors.isDark) colors.textOnPrimary else Color.White
                     )
                 }
             }
@@ -254,7 +257,7 @@ fun WaterTestingPaymentScreen(
                 Icon(Icons.Default.CheckCircle, contentDescription = null, tint = colors.success, modifier = Modifier.size(48.dp))
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "Payment Successful",
+                                            text = AppStrings.get(lang, "Payment Successful"),
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = colors.success,
@@ -262,7 +265,7 @@ fun WaterTestingPaymentScreen(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Your water testing payment has been received. The certificate will be processed shortly.",
+                    text = AppStrings.get(lang, "Your water testing payment has been received. The certificate will be processed shortly."),
                     fontSize = 14.sp,
                     color = colors.textSecondary,
                     textAlign = TextAlign.Center
@@ -272,9 +275,12 @@ fun WaterTestingPaymentScreen(
                     onClick = { onPaySuccess() },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.primary)
+                    colors = ButtonDefaults.buttonColors(
+                    containerColor = if (colors.isDark) colors.primary else BrandDark,
+                    contentColor = if (colors.isDark) colors.textOnPrimary else Color.White
+                )
                 ) {
-                    Text("Done", fontWeight = FontWeight.Bold, color = colors.textOnPrimary)
+                    Text(AppStrings.get(lang, "Done"), fontWeight = FontWeight.Bold, color = if (colors.isDark) colors.textOnPrimary else Color.White)
                 }
             }
         }

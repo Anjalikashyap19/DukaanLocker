@@ -26,7 +26,10 @@ import androidx.compose.ui.unit.sp
 import com.iadv.dukaanlocker.api.RateLimitInfo
 import com.iadv.dukaanlocker.ui.components.FieldErrorText
 import com.iadv.dukaanlocker.ui.strings.AppStrings
+import androidx.compose.ui.graphics.Color
+import com.iadv.dukaanlocker.ui.strings.LocalAppLanguage
 import com.iadv.dukaanlocker.ui.theme.AppColors
+import com.iadv.dukaanlocker.ui.theme.BrandDark
 import kotlinx.coroutines.delay
 
 /**
@@ -160,7 +163,7 @@ fun ForgotPasswordScreen(
                                         AppStrings.get(lang, "Enter the mobile number registered to your account")
                                     }
                                 "otp" -> "Enter the OTP sent to your mobile"
-                                else -> "Choose a new password"
+                                else -> AppStrings.get(LocalAppLanguage.current, "Choose a new password")
                             }
                         ),
                         fontSize = 12.sp, color = colors.textSecondary
@@ -337,10 +340,10 @@ fun ForgotPasswordScreen(
                 },
                 enabled = !isChecking,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.primary,
-                    contentColor = colors.background,
-                    disabledContainerColor = colors.primary.copy(alpha = 0.35f),
-                    disabledContentColor = colors.background.copy(alpha = 0.7f)
+                    containerColor = if (colors.isDark) colors.primary else BrandDark,
+                    contentColor = if (colors.isDark) colors.background else Color.White,
+                    disabledContainerColor = (if (colors.isDark) colors.primary else BrandDark).copy(alpha = 0.35f),
+                    disabledContentColor = (if (colors.isDark) colors.background else Color.White).copy(alpha = 0.7f)
                 ),
                 modifier = Modifier
                     .fillMaxWidth()

@@ -197,8 +197,11 @@ fun DocTypeSection(
     Card(
         modifier = modifier
             .fillMaxWidth()
+            // The border must use the same rounded shape as the card, or its
+            // four sharp corners stick out and look cut.
             .border(
-                if (isTargetMissing) BorderStroke(2.dp, colors.alertPanelBorder) else BorderStroke(1.dp, colors.border)
+                border = if (isTargetMissing) BorderStroke(2.dp, colors.alertPanelBorder) else BorderStroke(1.dp, colors.border),
+                shape = RoundedCornerShape(14.dp)
             ),
         colors = CardDefaults.cardColors(
             containerColor = if (isTargetMissing) colors.alertPanel else colors.cardBg
@@ -234,7 +237,7 @@ fun DocTypeSection(
                         Icon(
                             Icons.Default.Description,
                             contentDescription = null,
-                            tint = if (isTargetMissing) colors.alertPanelContent else BrandDark,
+                            tint = if (isTargetMissing) colors.alertPanelContent else colors.textPrimary,
                             modifier = Modifier.size(22.dp)
                         )
                     }

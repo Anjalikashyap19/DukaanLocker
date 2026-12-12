@@ -3,6 +3,7 @@ package com.iadv.dukaanlocker.ui.screens
 import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -42,6 +43,7 @@ import com.iadv.dukaanlocker.ui.model.BusinessCategories
 import com.iadv.dukaanlocker.ui.strings.AppStrings
 import com.iadv.dukaanlocker.ui.strings.LocalAppLanguage
 import com.iadv.dukaanlocker.ui.strings.appLanguages
+import com.iadv.dukaanlocker.ui.components.headerTintFade
 import com.iadv.dukaanlocker.ui.theme.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -122,7 +124,7 @@ fun MainScreen(
     // Dark mode keeps the top bar on the grey-purple card surface instead of a
     // solid blue band, so the landing page matches the rest of the app.
     val navColor = if (isDark) colors.cardBg else colors.primary
-    val navContent = if (isDark) colors.textPrimary else colors.textOnPrimary
+    val navContent = if (isDark) colors.textPrimary else colors.textPrimary
     val navChipBg = if (isDark) colors.primary.copy(alpha = 0.18f) else colors.textOnPrimary.copy(alpha = 0.15f)
 
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -133,9 +135,22 @@ fun MainScreen(
             .fillMaxSize()
             // Only the signed-out landing page keeps the soft glow.
             .appBackground(colors, glow = true)
+            .then(if (isDark) Modifier.headerTintFade(colors) else Modifier)
     ) {
         // ── Sticky top navbar ──
-        Column(modifier = Modifier.fillMaxWidth().background(navColor)) {
+        Column(
+            modifier = Modifier.fillMaxWidth().then(
+                if (isDark) Modifier
+                else Modifier.background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color(0xFF6E6345).copy(alpha = 0.55f),
+                            Color(0xFF6E6345).copy(alpha = 0.20f)
+                        )
+                    )
+                )
+            ).statusBarsPadding()
+        ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -314,8 +329,8 @@ fun MainScreen(
                     .height(if (isLandscape) 46.dp else 54.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.primary,
-                    contentColor = colors.textOnPrimary
+                    containerColor = if (isDark) colors.primary else BrandDark,
+                    contentColor = if (isDark) colors.textOnPrimary else Color.White
                 ),
                 elevation = ButtonDefaults.buttonElevation(
                     defaultElevation = if (isDark) 0.dp else 4.dp,
@@ -336,7 +351,9 @@ fun MainScreen(
                 Text(
                     AppStrings.get(lang, "Already have an account? Sign In"),
                     fontSize = 12.sp,
-                    color = colors.primary,
+                    // Same colour as the Get Started button label: the dark nav
+                    // colour in light mode, white in dark mode.
+                    color = if (isDark) Color.White else BrandDark,
                     fontWeight = FontWeight.Medium
                 )
             }
@@ -475,7 +492,18 @@ private fun DocumentsCarousel(lang: String, colors: AppColors) {
                         modifier = Modifier
                             .size(68.dp)
                             .clip(RoundedCornerShape(Radius.circle))
-                            .background(iconPlate),
+                            .background(
+                                if (colors.isDark) iconPlate
+                                else Color(0xFFE6E9ED).copy(alpha = 0.85f)
+                            )
+                            .then(
+                                if (colors.isDark) Modifier
+                                else Modifier.border(
+                                    1.dp,
+                                    Color(0xFFD3D8DE),
+                                    RoundedCornerShape(Radius.circle)
+                                )
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
                         // Logos sit inside the plate with a little breathing

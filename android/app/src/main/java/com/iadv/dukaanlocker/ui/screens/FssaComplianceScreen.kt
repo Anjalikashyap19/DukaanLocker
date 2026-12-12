@@ -38,6 +38,9 @@ import com.iadv.dukaanlocker.AppViewModel
 import com.iadv.dukaanlocker.ToastType
 import com.iadv.dukaanlocker.api.FssaComplianceStatus
 import com.iadv.dukaanlocker.ui.components.EmptyStateView
+import com.iadv.dukaanlocker.ui.strings.AppStrings
+import com.iadv.dukaanlocker.ui.strings.LocalAppLanguage
+import com.iadv.dukaanlocker.ui.theme.BrandDark
 import com.iadv.dukaanlocker.ui.theme.LocalAppColors
 
 @Composable
@@ -118,13 +121,13 @@ fun FssaComplianceScreen(
                 CircularBackButton(onClick = onBack)
                 Column(modifier = Modifier.weight(1f).padding(start = 4.dp, end = 12.dp)) {
                     Text(
-                        "FSSAI Annual Return",
+                        AppStrings.get(LocalAppLanguage.current, "FSSAI Annual Return"),
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         color = colors.textPrimary
                     )
                     Text(
-                        "Food Safety and Standards Authority of India",
+                        AppStrings.get(LocalAppLanguage.current, "Food Safety and Standards Authority of India"),
                         fontSize = 12.sp,
                         color = colors.textSecondary
                     )
@@ -158,8 +161,8 @@ fun FssaComplianceScreen(
 
             if (complianceList.isEmpty() && !isLoading) {
                 EmptyStateView(
-                    title = "No FSSAI applicable shops",
-                    subtitle = "Shops marked as FSSAI-applicable will appear here with filing status."
+                    title = AppStrings.get(LocalAppLanguage.current, "No FSSAI applicable shops"),
+                    subtitle = AppStrings.get(LocalAppLanguage.current, "Shops marked as FSSAI-applicable will appear here with filing status.")
                 )
             }
         }
@@ -195,6 +198,7 @@ private fun FilingDetailsDialog(
     onSubmit: (String, Double, Int?, String?, String?) -> Unit
 ) {
     val colors = LocalAppColors.current
+    val lang = LocalAppLanguage.current
     var financialYear by remember { mutableStateOf(defaultFinancialYear()) }
     var turnover by remember { mutableStateOf("") }
     var employees by remember { mutableStateOf("") }
@@ -232,20 +236,20 @@ private fun FilingDetailsDialog(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        "Filing details",
+                        AppStrings.get(LocalAppLanguage.current, "Filing details"),
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp,
                         color = colors.textPrimary
                     )
                     Text(
-                        "We need these details to file the annual return for $shopName.",
+                        "${AppStrings.get(LocalAppLanguage.current, "We need these details to file the annual return for")} $shopName.",
                         fontSize = 13.sp,
                         color = colors.textSecondary
                     )
                     OutlinedTextField(
                         value = financialYear,
                         onValueChange = { financialYear = it },
-                        label = { Text("Financial year") },
+                        label = { Text(AppStrings.get(LocalAppLanguage.current, "Financial year")) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -254,7 +258,7 @@ private fun FilingDetailsDialog(
                         onValueChange = { input ->
                             turnover = input.filter { it.isDigit() || it == '.' }
                         },
-                        label = { Text("Annual turnover (₹) *") },
+                        label = { Text(AppStrings.get(LocalAppLanguage.current, "Annual turnover (₹) *")) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth()
@@ -262,7 +266,7 @@ private fun FilingDetailsDialog(
                     OutlinedTextField(
                         value = employees,
                         onValueChange = { input -> employees = input.filter { it.isDigit() } },
-                        label = { Text("Number of employees") },
+                        label = { Text(AppStrings.get(LocalAppLanguage.current, "Number of employees")) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth()
@@ -270,14 +274,14 @@ private fun FilingDetailsDialog(
                     OutlinedTextField(
                         value = foodCategory,
                         onValueChange = { foodCategory = it },
-                        label = { Text("Food category") },
+                        label = { Text(AppStrings.get(LocalAppLanguage.current, "Food category")) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = notes,
                         onValueChange = { notes = it },
-                        label = { Text("Anything else we should know") },
+                        label = { Text(AppStrings.get(LocalAppLanguage.current, "Anything else we should know")) },
                         minLines = 2,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -289,12 +293,12 @@ private fun FilingDetailsDialog(
                         horizontalArrangement = Arrangement.End
                     ) {
                         TextButton(onClick = onDismiss) {
-                            Text("Cancel", color = colors.textSecondary)
+                            Text(AppStrings.get(LocalAppLanguage.current, "Cancel"), color = colors.textSecondary)
                         }
                         TextButton(onClick = {
                             val amount = turnover.toDoubleOrNull()
                             if (amount == null || amount < 0) {
-                                error = "Please enter the annual turnover"
+                                error = AppStrings.get(lang, "Please enter the annual turnover")
                                 return@TextButton
                             }
                             onSubmit(
@@ -305,7 +309,7 @@ private fun FilingDetailsDialog(
                                 notes.ifBlank { null }
                             )
                         }) {
-                            Text("Pay & File", fontWeight = FontWeight.Bold, color = colors.primary)
+                            Text(AppStrings.get(LocalAppLanguage.current, "Pay & File"), fontWeight = FontWeight.Bold, color = colors.primary)
                         }
                     }
                 }
@@ -351,17 +355,17 @@ private fun FssaComplianceCard(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "Filing window: 1 Jan – 31 May",
+                        text = AppStrings.get(LocalAppLanguage.current, "Filing window: 1 Jan – 31 May"),
                         fontSize = 12.sp,
                         color = colors.textSecondary
                     )
                 }
                 StatusPill(
                     label = when {
-                        isFiled -> "Filed"
-                        isOverdue -> "Overdue"
-                        compliance.status == "due_soon" -> "Due soon"
-                        else -> "Due"
+                        isFiled -> AppStrings.get(LocalAppLanguage.current, "Filed")
+                        isOverdue -> AppStrings.get(LocalAppLanguage.current, "Overdue")
+                        compliance.status == "due_soon" -> AppStrings.get(LocalAppLanguage.current, "Due soon")
+                        else -> AppStrings.get(LocalAppLanguage.current, "Due")
                     },
                     color = accent
                 )
@@ -380,7 +384,7 @@ private fun FssaComplianceCard(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Return filed on ${compliance.filedDate ?: "—"}",
+                            text = "${AppStrings.get(LocalAppLanguage.current, "Return filed on")} ${compliance.filedDate ?: "—"}",
                             fontSize = 14.sp,
                             color = colors.success,
                             fontWeight = FontWeight.Medium
@@ -390,7 +394,7 @@ private fun FssaComplianceCard(
 
                 isOverdue -> {
                     Text(
-                        text = "Overdue by ${compliance.overdueDays} day(s)",
+                        text = "${AppStrings.get(LocalAppLanguage.current, "Overdue by")} ${compliance.overdueDays} ${AppStrings.get(LocalAppLanguage.current, "day(s)")}",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.error
@@ -399,8 +403,8 @@ private fun FssaComplianceCard(
 
                     val perDay = if (compliance.overdueDays > 0)
                         compliance.fine.toLong() / compliance.overdueDays else 100L
-                    FineRow("Late fee", "₹$perDay/day × ${compliance.overdueDays} days", "₹${compliance.fine}")
-                    FineRow("Service charge", "DukaanLocker filing", "₹${compliance.serviceCharge}")
+                    FineRow(AppStrings.get(LocalAppLanguage.current, "Late fee"), "₹$perDay/day × ${compliance.overdueDays} ${AppStrings.get(LocalAppLanguage.current, "days")}", "₹${compliance.fine}")
+                    FineRow(AppStrings.get(LocalAppLanguage.current, "Service charge"), AppStrings.get(LocalAppLanguage.current, "DukaanLocker filing"), "₹${compliance.serviceCharge}")
 
                     HorizontalDivider(
                         modifier = Modifier.padding(vertical = 10.dp),
@@ -412,7 +416,7 @@ private fun FssaComplianceCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            "Total payable",
+                            AppStrings.get(LocalAppLanguage.current, "Total payable"),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = colors.textPrimary
@@ -428,7 +432,7 @@ private fun FssaComplianceCard(
 
                 else -> {
                     Text(
-                        text = "Filing is due. File before 31 May to avoid a ₹100/day late fee.",
+                        text = AppStrings.get(LocalAppLanguage.current, "Filing is due. File before 31 May to avoid a ₹100/day late fee."),
                         fontSize = 13.sp,
                         color = colors.textSecondary
                     )
@@ -457,8 +461,8 @@ private fun FssaComplianceCard(
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.primary,
-                            contentColor = colors.textOnPrimary
+                            containerColor = if (colors.isDark) colors.primary else BrandDark,
+                            contentColor = if (colors.isDark) colors.textOnPrimary else Color.White
                         )
                     ) {
                         if (paying) {
@@ -474,7 +478,7 @@ private fun FssaComplianceCard(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("File It Now", fontWeight = FontWeight.Bold)
+                            Text(AppStrings.get(LocalAppLanguage.current, "File It Now"), fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -487,7 +491,7 @@ private fun FssaComplianceCard(
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.textPrimary)
                     ) {
                         Text(
-                            "Mark as Filed",
+                            AppStrings.get(LocalAppLanguage.current, "Mark as Filed"),
                             fontWeight = FontWeight.SemiBold,
                             textAlign = TextAlign.Center
                         )

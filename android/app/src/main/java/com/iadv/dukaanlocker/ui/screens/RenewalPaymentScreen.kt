@@ -116,7 +116,7 @@ fun RenewalPaymentScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             CircularBackButton(onClick = onBack)
-            Text("FSSAI Renewal Payment", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
+            Text(AppStrings.get(lang, "FSSAI Renewal Payment"), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
             IconButton(onClick = {}) {
                 Icon(Icons.Default.Payment, contentDescription = null, tint = colors.primary, modifier = Modifier.size(24.dp))
             }
@@ -232,7 +232,7 @@ fun RenewalPaymentScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Cost Breakdown (INR)", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
+                        Text(AppStrings.get(lang, "Cost Breakdown (INR)"), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
                         if (isLoading) {
                             CircularProgressIndicator(
                                 color = colors.primary,
@@ -257,15 +257,15 @@ fun RenewalPaymentScreen(
                                 strokeWidth = 3.dp
                             )
                             Spacer(modifier = Modifier.width(12.dp))
-                            Text("Calculating renewal quote...", fontSize = 14.sp, color = colors.textSecondary)
+                            Text(AppStrings.get(lang, "Calculating renewal quote..."), fontSize = 14.sp, color = colors.textSecondary)
                         }
                     } else if (breakdown != null) {
-                        moneyRow("Subtotal", breakdown.subtotal ?: 0.0, colors.textSecondary, false)
-                        moneyRow("Govt Charge", breakdown.govCharge ?: 0.0, colors.textSecondary, false)
-                        moneyRow("Service Charge", breakdown.serviceCharge ?: 0.0, colors.textSecondary, false)
-                        moneyRow("GST (18%)", breakdown.gstAmount ?: 0.0, colors.textSecondary, false)
+                        moneyRow(AppStrings.get(lang, "Subtotal"), breakdown.subtotal ?: 0.0, colors.textSecondary, false)
+                        moneyRow(AppStrings.get(lang, "Govt Charge"), breakdown.govCharge ?: 0.0, colors.textSecondary, false)
+                        moneyRow(AppStrings.get(lang, "Service Charge"), breakdown.serviceCharge ?: 0.0, colors.textSecondary, false)
+                        moneyRow(AppStrings.get(lang, "GST (18%)"), breakdown.gstAmount ?: 0.0, colors.textSecondary, false)
                         val penalty = breakdown.penalty ?: 0.0
-                        if (penalty > 0) moneyRow("Penalty", penalty, colors.error, false)
+                        if (penalty > 0) moneyRow(AppStrings.get(lang, "Penalty"), penalty, colors.error, false)
                         Divider(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -273,7 +273,7 @@ fun RenewalPaymentScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                "Total Payable",
+                                AppStrings.get(lang, "Total Payable"),
                                 fontSize = 16.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary
                             )
                             Text(
@@ -303,18 +303,18 @@ fun RenewalPaymentScreen(
                 onClick = { vm.createRenewalPayment(doc, durationYears) },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = colors.primary)
+                colors = ButtonDefaults.buttonColors(containerColor = if (colors.isDark) colors.primary else BrandDark, contentColor = if (colors.isDark) colors.textOnPrimary else Color.White)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.Payment, contentDescription = null, tint = colors.textOnPrimary, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Default.Payment, contentDescription = null, tint = if (colors.isDark) colors.textOnPrimary else Color.White, modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        "Calculate Quote",
-                        fontSize = 16.sp, fontWeight = FontWeight.Bold, color = colors.textOnPrimary
+                        AppStrings.get(lang, "Calculate Quote"),
+                        fontSize = 16.sp, fontWeight = FontWeight.Bold, color = if (colors.isDark) colors.textOnPrimary else Color.White
                     )
                 }
             }
@@ -364,18 +364,18 @@ fun RenewalPaymentScreen(
                 },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = colors.primary)
+                colors = ButtonDefaults.buttonColors(containerColor = if (colors.isDark) colors.primary else BrandDark, contentColor = if (colors.isDark) colors.textOnPrimary else Color.White)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.Payment, contentDescription = null, tint = colors.textOnPrimary, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Default.Payment, contentDescription = null, tint = if (colors.isDark) colors.textOnPrimary else Color.White, modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         "Pay \u20B9${formatAmount(result?.breakdown?.totalAmount)}",
-                        fontSize = 16.sp, fontWeight = FontWeight.Bold, color = colors.textOnPrimary
+                        fontSize = 16.sp, fontWeight = FontWeight.Bold, color = if (colors.isDark) colors.textOnPrimary else Color.White
                     )
                 }
             }
@@ -390,13 +390,13 @@ fun RenewalPaymentScreen(
                 Icon(Icons.Default.CheckCircle, contentDescription = null, tint = colors.success, modifier = Modifier.size(48.dp))
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    "Payment Successful",
+                    AppStrings.get(lang, "Payment Successful"),
                     fontSize = 18.sp, fontWeight = FontWeight.Bold, color = colors.success,
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    "Your renewal payment has been received. The certificate will be uploaded to your Dukaan Locker within 24 hours.",
+                    AppStrings.get(lang, "Your renewal payment has been received. The certificate will be uploaded to your Dukaan Locker within 24 hours."),
                     fontSize = 14.sp, color = colors.textSecondary, textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(24.dp))
@@ -404,9 +404,9 @@ fun RenewalPaymentScreen(
                     onClick = { onPaySuccess() },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.primary)
+                    colors = ButtonDefaults.buttonColors(containerColor = if (colors.isDark) colors.primary else BrandDark, contentColor = if (colors.isDark) colors.textOnPrimary else Color.White)
                 ) {
-                    Text("Done", fontWeight = FontWeight.Bold, color = colors.textOnPrimary)
+                    Text(AppStrings.get(lang, "Done"), fontWeight = FontWeight.Bold, color = if (colors.isDark) colors.textOnPrimary else Color.White)
                 }
             }
         }

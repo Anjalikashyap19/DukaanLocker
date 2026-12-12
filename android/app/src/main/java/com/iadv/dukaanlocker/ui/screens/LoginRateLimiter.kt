@@ -21,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.iadv.dukaanlocker.ui.strings.AppStrings
+import com.iadv.dukaanlocker.ui.strings.LocalAppLanguage
 import com.iadv.dukaanlocker.ui.theme.AppColors
 
 /** Failed sign-in attempts allowed before the lockout starts. */
@@ -101,9 +103,9 @@ fun LoginLockoutBanner(colors: AppColors, remainingMs: Long) {
         ) {
             Icon(Icons.Default.AccessTime, contentDescription = null, tint = colors.alertPanelContent, modifier = Modifier.size(18.dp))
             Column {
-                Text("Too many failed attempts.", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = colors.alertPanelContent)
+                Text(AppStrings.get(LocalAppLanguage.current, "Too many failed attempts."), fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = colors.alertPanelContent)
                 Text(
-                    "Try again in ${formatLoginLockout(remainingMs)}",
+                    "${AppStrings.get(LocalAppLanguage.current, "Try again in")} ${formatLoginLockout(remainingMs)}",
                     fontSize = 12.sp,
                     color = colors.textPrimary
                 )

@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import com.iadv.dukaanlocker.R
 import com.iadv.dukaanlocker.ui.strings.AppStrings
 import com.iadv.dukaanlocker.ui.theme.AppColors
+import com.iadv.dukaanlocker.ui.theme.BrandDark
 import com.iadv.dukaanlocker.ui.theme.LocalAppColors
 
 @Composable
@@ -56,8 +57,8 @@ fun RoleSelectionContent(
                 .height(56.dp),
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = colors.primary,
-                contentColor = colors.textOnPrimary
+                containerColor = if (colors.isDark) colors.primary else BrandDark,
+                contentColor = if (colors.isDark) colors.textOnPrimary else Color.White
             )
         ) {
             Row(

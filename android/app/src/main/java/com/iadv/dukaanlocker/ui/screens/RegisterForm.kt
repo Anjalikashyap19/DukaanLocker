@@ -48,6 +48,7 @@ import com.iadv.dukaanlocker.api.RateLimitInfo
 import com.iadv.dukaanlocker.ui.components.FieldErrorText
 import com.iadv.dukaanlocker.ui.strings.AppStrings
 import com.iadv.dukaanlocker.ui.theme.AppColors
+import com.iadv.dukaanlocker.ui.theme.BrandDark
 import com.iadv.dukaanlocker.ui.theme.NotoSans
 import kotlinx.coroutines.delay
 
@@ -414,10 +415,10 @@ fun RegisterForm(
                 .height(56.dp),
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = colors.primary,
-                contentColor = colors.background,
-                disabledContainerColor = colors.primary.copy(alpha = 0.4f),
-                disabledContentColor = colors.textOnPrimary.copy(alpha = 0.6f)
+                containerColor = if (colors.isDark) colors.primary else BrandDark,
+                contentColor = if (colors.isDark) colors.background else Color.White,
+                disabledContainerColor = if (colors.isDark) colors.primary.copy(alpha = 0.4f) else BrandDark.copy(alpha = 0.4f),
+                disabledContentColor = if (colors.isDark) colors.textOnPrimary.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.6f)
             )
         ) {
             if (isChecking) {

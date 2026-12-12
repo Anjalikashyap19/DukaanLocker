@@ -25,7 +25,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.iadv.dukaanlocker.ui.components.FieldErrorText
 import com.iadv.dukaanlocker.ui.strings.AppStrings
+import androidx.compose.ui.graphics.Color
 import com.iadv.dukaanlocker.ui.theme.AppColors
+import com.iadv.dukaanlocker.ui.theme.BrandDark
 
 @Composable
 fun ManagerLoginForm(
@@ -151,10 +153,10 @@ fun ManagerLoginForm(
                 .height(56.dp),
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = colors.primary,
-                contentColor = colors.background,
-                disabledContainerColor = colors.primary.copy(alpha = 0.4f),
-                disabledContentColor = colors.background.copy(alpha = 0.6f)
+                containerColor = if (colors.isDark) colors.primary else BrandDark,
+                contentColor = if (colors.isDark) colors.background else Color.White,
+                disabledContainerColor = (if (colors.isDark) colors.primary else BrandDark).copy(alpha = 0.4f),
+                disabledContentColor = (if (colors.isDark) colors.background else Color.White).copy(alpha = 0.6f)
             )
         ) {
             Icon(Icons.AutoMirrored.Filled.Login, contentDescription = null, modifier = Modifier.size(20.dp))

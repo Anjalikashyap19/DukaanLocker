@@ -29,7 +29,10 @@ import androidx.compose.ui.unit.sp
 import com.iadv.dukaanlocker.api.MobileLoginSendOtpResponse
 import com.iadv.dukaanlocker.ui.components.FieldErrorText
 import com.iadv.dukaanlocker.ui.strings.AppStrings
+import com.iadv.dukaanlocker.ui.strings.LocalAppLanguage
+import androidx.compose.ui.graphics.Color
 import com.iadv.dukaanlocker.ui.theme.AppColors
+import com.iadv.dukaanlocker.ui.theme.BrandDark
 import kotlinx.coroutines.delay
 
 /**
@@ -145,9 +148,9 @@ fun MobileLoginScreen(
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     when (step) {
-                        "login" -> "Enter your registered mobile number and password"
-                        "otp" -> "Enter the OTP sent to your mobile"
-                        else -> "Choose a new password"
+                        "login" -> AppStrings.get(lang, "Enter your registered mobile number and password")
+                        "otp" -> AppStrings.get(lang, "Enter the OTP sent to your mobile")
+                        else -> AppStrings.get(lang, "Choose a new password")
                     },
                     fontSize = 12.sp, color = colors.textSecondary
                 )
@@ -231,7 +234,7 @@ fun MobileLoginScreen(
                         isError = false
                     },
                     label = { Text(AppStrings.get(lang, "OTP"), color = colors.textSecondary) },
-                    placeholder = { Text("6-digit OTP", color = colors.textSecondary.copy(alpha = 0.4f)) },
+                    placeholder = { Text(AppStrings.get(LocalAppLanguage.current, "6-digit OTP"), color = colors.textSecondary.copy(alpha = 0.4f)) },
                     leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp)) },
                     isError = otpError,
                     supportingText = if (otpError) {{
@@ -391,10 +394,12 @@ fun MobileLoginScreen(
                 },
                 enabled = !isChecking,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.primary,
-                    contentColor = colors.background,
-                    disabledContainerColor = colors.primary.copy(alpha = 0.35f),
-                    disabledContentColor = colors.background.copy(alpha = 0.7f)
+                    // Light mode matches the Get Started button: the dark nav
+                    // bar colour. Dark mode stays gold.
+                    containerColor = if (colors.isDark) colors.primary else BrandDark,
+                    contentColor = if (colors.isDark) colors.textOnPrimary else Color.White,
+                    disabledContainerColor = if (colors.isDark) colors.primary.copy(alpha = 0.35f) else BrandDark.copy(alpha = 0.35f),
+                    disabledContentColor = if (colors.isDark) colors.background.copy(alpha = 0.7f) else Color.White.copy(alpha = 0.7f)
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -402,7 +407,11 @@ fun MobileLoginScreen(
                 shape = RoundedCornerShape(14.dp)
             ) {
                 if (isChecking) {
-                    CircularProgressIndicator(modifier = Modifier.size(22.dp), color = colors.background, strokeWidth = 2.dp)
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(22.dp),
+                        color = if (colors.isDark) colors.textOnPrimary else Color.White,
+                        strokeWidth = 2.dp
+                    )
                 } else {
                     Icon(Icons.Default.Lock, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
@@ -428,7 +437,7 @@ fun MobileLoginScreen(
                         requestOtp(isResend = false)
                     }
                 }, modifier = Modifier.fillMaxWidth()) {
-                    Text("First time / forgot password? Verify OTP", fontSize = 12.sp, color = colors.textSecondary)
+                    Text(AppStrings.get(LocalAppLanguage.current, "First time / forgot password? Verify OTP"), fontSize = 12.sp, color = colors.textSecondary)
                 }
             }
 

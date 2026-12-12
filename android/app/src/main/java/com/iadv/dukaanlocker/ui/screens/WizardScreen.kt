@@ -237,7 +237,10 @@ fun WizardScreen(
                     }
                 },
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.background)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (colors.isDark) colors.primary else BrandDark,
+                    contentColor = if (colors.isDark) colors.background else Color.White
+                )
             ) {
                 Text(
                      AppStrings.get(lang, if (pagerState.currentPage < questions.size - 1) "Next →" else "Complete Setup"),

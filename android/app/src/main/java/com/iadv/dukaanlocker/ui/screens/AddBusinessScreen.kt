@@ -514,7 +514,8 @@ fun AddBusinessScreen(
                     .height(56.dp),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.primary, contentColor = colors.background
+                    containerColor = if (colors.isDark) colors.primary else BrandDark,
+                    contentColor = if (colors.isDark) colors.background else Color.White
                 )
             ) {
                 if (isSaving || isLoading) {

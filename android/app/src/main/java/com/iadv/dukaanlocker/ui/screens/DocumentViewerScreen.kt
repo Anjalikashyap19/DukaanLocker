@@ -35,6 +35,8 @@ import com.iadv.dukaanlocker.api.ViewDocumentRequest
 import com.iadv.dukaanlocker.ui.components.EmptyStateView
 import com.iadv.dukaanlocker.ui.strings.AppStrings
 import com.iadv.dukaanlocker.ui.strings.LocalAppLanguage
+import androidx.compose.ui.graphics.Color
+import com.iadv.dukaanlocker.ui.theme.BrandDark
 import com.iadv.dukaanlocker.ui.theme.LocalAppColors
 import com.iadv.dukaanlocker.ui.theme.TypeScale
 import kotlinx.coroutines.Dispatchers
@@ -434,10 +436,14 @@ fun DocumentViewerScreen(
                                         enabled = currentPage > 0,
                                         modifier = Modifier.weight(1f),
                                         colors = ButtonDefaults.buttonColors(
-                                            containerColor = if (currentPage > 0) colors.primary else colors.primary.copy(alpha = 0.35f),
-                                            contentColor = colors.background,
-                                            disabledContainerColor = colors.primary.copy(alpha = 0.35f),
-                                            disabledContentColor = colors.background
+                                            containerColor = if (colors.isDark) {
+                                                if (currentPage > 0) colors.primary else colors.primary.copy(alpha = 0.35f)
+                                            } else {
+                                                if (currentPage > 0) BrandDark else BrandDark.copy(alpha = 0.35f)
+                                            },
+                                            contentColor = if (colors.isDark) colors.background else Color.White,
+                                            disabledContainerColor = if (colors.isDark) colors.primary.copy(alpha = 0.35f) else BrandDark.copy(alpha = 0.35f),
+                                            disabledContentColor = if (colors.isDark) colors.background else Color.White
                                         )
                                      ) { Text(AppStrings.get(lang, "Previous")) }
 
@@ -455,10 +461,14 @@ fun DocumentViewerScreen(
                                         enabled = currentPage < pageInfos.size - 1,
                                         modifier = Modifier.weight(1f),
                                         colors = ButtonDefaults.buttonColors(
-                                            containerColor = if (currentPage < pageInfos.size - 1) colors.primary else colors.primary.copy(alpha = 0.35f),
-                                            contentColor = colors.background,
-                                            disabledContainerColor = colors.primary.copy(alpha = 0.35f),
-                                            disabledContentColor = colors.background
+                                            containerColor = if (colors.isDark) {
+                                                if (currentPage < pageInfos.size - 1) colors.primary else colors.primary.copy(alpha = 0.35f)
+                                            } else {
+                                                if (currentPage < pageInfos.size - 1) BrandDark else BrandDark.copy(alpha = 0.35f)
+                                            },
+                                            contentColor = if (colors.isDark) colors.background else Color.White,
+                                            disabledContainerColor = if (colors.isDark) colors.primary.copy(alpha = 0.35f) else BrandDark.copy(alpha = 0.35f),
+                                            disabledContentColor = if (colors.isDark) colors.background else Color.White
                                         )
                                      ) { Text(AppStrings.get(lang, "Next")) }
                                 }

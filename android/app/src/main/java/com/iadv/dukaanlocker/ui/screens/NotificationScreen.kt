@@ -29,6 +29,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.iadv.dukaanlocker.api.NotificationItem
 import com.iadv.dukaanlocker.ui.components.EmptyStateView
+import com.iadv.dukaanlocker.ui.strings.AppStrings
+import com.iadv.dukaanlocker.ui.strings.LocalAppLanguage
 import com.iadv.dukaanlocker.ui.theme.LocalAppColors
 
 @Composable
@@ -43,6 +45,7 @@ fun NotificationScreen(
     onRenew: (NotificationItem) -> Unit = {}
 ) {
     val colors = LocalAppColors.current
+    val lang = LocalAppLanguage.current
     var binTarget by remember { mutableStateOf<NotificationItem?>(null) }
     var renewTarget by remember { mutableStateOf<NotificationItem?>(null) }
     var selectedCategory by remember { mutableStateOf(NotificationCategory.ALL) }
@@ -91,7 +94,7 @@ fun NotificationScreen(
                             contentPadding = PaddingValues(horizontal = 12.dp)
                         ) {
                             Text(
-                                "Clear all",
+                                AppStrings.get(lang, "Clear all"),
                                 color = colors.primary,
                                 fontSize = 14.sp,
                                 maxLines = 1
@@ -123,7 +126,7 @@ fun NotificationScreen(
                             onClick = { selectedCategory = category },
                             label = {
                                 Text(
-                                    "${category.label} ($count)",
+                                    "${AppStrings.get(lang, category.label)} ($count)",
                                     fontSize = 12.sp,
                                     maxLines = 1
                                 )
@@ -140,10 +143,10 @@ fun NotificationScreen(
 
             if (filteredNotifications.isEmpty()) {
                 EmptyStateView(
-                    title = if (notifications.isEmpty()) "No notifications yet"
-                    else "No ${selectedCategory.label.lowercase()} notifications",
-                    subtitle = if (notifications.isEmpty()) "Alerts and updates about your documents will appear here"
-                    else "Nothing in this category yet"
+                    title = if (notifications.isEmpty()) AppStrings.get(lang, "No notifications yet")
+                    else "${AppStrings.get(lang, "No")} ${AppStrings.get(lang, selectedCategory.label.lowercase())} ${AppStrings.get(lang, "notifications")}",
+                    subtitle = if (notifications.isEmpty()) AppStrings.get(lang, "Alerts and updates about your documents will appear here")
+                    else AppStrings.get(lang, "Nothing in this category yet")
                 )
             } else {
                 LazyColumn(
@@ -182,7 +185,7 @@ fun NotificationScreen(
             },
             title = {
                 Text(
-                    "Move to bin?",
+                    AppStrings.get(lang, "Move to bin?"),
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
@@ -190,7 +193,7 @@ fun NotificationScreen(
             },
             text = {
                 Text(
-                    "Do you want to move this notification to bin?",
+                    AppStrings.get(lang, "Do you want to move this notification to bin?"),
                     textAlign = TextAlign.Center
                 )
             },
@@ -205,7 +208,7 @@ fun NotificationScreen(
                         shape = RoundedCornerShape(10.dp),
                         border = BorderStroke(1.dp, colors.border)
                     ) {
-                        Text("Cancel", fontWeight = FontWeight.SemiBold, color = colors.textPrimary)
+                        Text(AppStrings.get(lang, "Cancel"), fontWeight = FontWeight.SemiBold, color = colors.textPrimary)
                     }
                     Button(
                         onClick = {
@@ -216,7 +219,7 @@ fun NotificationScreen(
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                     ) {
-                        Text("Move", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onError)
+                        Text(AppStrings.get(lang, "Move"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onError)
                     }
                 }
             }
@@ -238,7 +241,7 @@ fun NotificationScreen(
             },
             title = {
                 Text(
-                    "Renew document?",
+                    AppStrings.get(lang, "Renew document?"),
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
@@ -261,7 +264,7 @@ fun NotificationScreen(
                         shape = RoundedCornerShape(10.dp),
                         border = BorderStroke(1.dp, colors.border)
                     ) {
-                        Text("Cancel", fontWeight = FontWeight.SemiBold, color = colors.textPrimary)
+                        Text(AppStrings.get(lang, "Cancel"), fontWeight = FontWeight.SemiBold, color = colors.textPrimary)
                     }
                     Button(
                         onClick = {
@@ -272,7 +275,7 @@ fun NotificationScreen(
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                     ) {
-                        Text("Renew", fontWeight = FontWeight.Bold)
+                        Text(AppStrings.get(lang, "Renew"), fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -290,6 +293,7 @@ private fun NotificationCard(
     onLongClick: () -> Unit,
     onRenew: (() -> Unit)? = null
 ) {
+    val lang = LocalAppLanguage.current
     val icon = when (notification.type) {
         "WELCOME" -> Icons.Default.CheckCircle
         "EXPIRING_SOON" -> Icons.Default.Warning
@@ -377,7 +381,7 @@ private fun NotificationCard(
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
                         shape = RoundedCornerShape(8.dp)
                     ) {
-                        Text("Renew", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(AppStrings.get(lang, "Renew"), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }

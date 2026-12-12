@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.iadv.dukaanlocker.api.NotificationItem
 import com.iadv.dukaanlocker.ui.components.EmptyStateView
+import com.iadv.dukaanlocker.ui.strings.AppStrings
+import com.iadv.dukaanlocker.ui.strings.LocalAppLanguage
 import com.iadv.dukaanlocker.ui.theme.LocalAppColors
 
 @Composable
@@ -75,7 +77,7 @@ fun BinScreen(
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
                         ) {
                             Text(
-                                "Restore",
+                                AppStrings.get(LocalAppLanguage.current, "Restore"),
                                 color = colors.primary,
                                 fontSize = 13.sp,
                                 maxLines = 1
@@ -87,7 +89,7 @@ fun BinScreen(
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
                         ) {
                             Text(
-                                "Delete permanently",
+                                AppStrings.get(LocalAppLanguage.current, "Delete permanently"),
                                 color = Color.Red,
                                 fontSize = 13.sp,
                                 maxLines = 1
@@ -101,8 +103,8 @@ fun BinScreen(
     ) { padding ->
         if (notifications.isEmpty()) {
             EmptyStateView(
-                title = "Bin is empty",
-                subtitle = "No notifications in bin",
+                title = AppStrings.get(LocalAppLanguage.current, "Bin is empty"),
+                subtitle = AppStrings.get(LocalAppLanguage.current, "No notifications in bin"),
                 modifier = Modifier.padding(padding)
             )
         } else {
@@ -141,7 +143,7 @@ fun BinScreen(
             },
             title = {
                 Text(
-                    "Delete notification?",
+                    AppStrings.get(LocalAppLanguage.current, "Delete notification?"),
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
@@ -149,7 +151,7 @@ fun BinScreen(
             },
             text = {
                 Text(
-                    "Are you sure you want to delete this notification?",
+                    AppStrings.get(LocalAppLanguage.current, "Are you sure you want to delete this notification?"),
                     textAlign = TextAlign.Center
                 )
             },
@@ -161,7 +163,7 @@ fun BinScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("Delete", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onError)
+                    Text(AppStrings.get(LocalAppLanguage.current, "Delete"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onError)
                 }
             },
             dismissButton = {
@@ -169,7 +171,7 @@ fun BinScreen(
                     onClick = { deleteTarget = null },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
-                    Text("Cancel", fontWeight = FontWeight.Normal, color = MaterialTheme.colorScheme.onSurface)
+                    Text(AppStrings.get(LocalAppLanguage.current, "Cancel"), fontWeight = FontWeight.Normal, color = MaterialTheme.colorScheme.onSurface)
                 }
             }
         )

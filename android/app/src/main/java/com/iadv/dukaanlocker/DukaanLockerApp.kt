@@ -28,6 +28,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
@@ -106,25 +107,8 @@ fun DukaanLockerApp(
         }
     }
 
-    if (state.showCustomDocDialog) {
-        CustomDocumentDialog(
-            onDismiss = {
-                vm.dismissCustomDocDialog()
-                customDocFileName = null
-                customDocFileUri = null
-            },
-            onUpload = { docName ->
-                val uri = customDocFileUri
-                if (uri != null && docName.isNotBlank()) {
-                    vm.uploadCustomDocument(docName, uri)
-                    customDocFileName = null
-                    customDocFileUri = null
-                }
-            },
-            selectedFileName = customDocFileName,
-            onChooseFile = { showCustomDocPicker = true }
-        )
-    }
+    // The custom document dialog is drawn inside the theme below, so it picks
+    // up dark mode colours instead of the default light ones.
 
     // ── GOOGLE SIGN-IN ──
     LaunchedEffect(Unit) {
@@ -229,7 +213,7 @@ fun DukaanLockerApp(
     val statusBarTarget = when (state.currentScreen.topBarTone) {
         // The landing navbar is the card surface in dark mode, so the strip
         // follows it instead of staying a solid blue band.
-        TopBarTone.SolidPrimary -> if (isDarkTheme) appColors.cardBg else appColors.primary
+        TopBarTone.SolidPrimary -> if (isDarkTheme) headerBarOver(appColors, appColors.background) else appColors.primary
         TopBarTone.PageBackground -> appColors.background
         TopBarTone.HeaderTint -> headerBarOver(appColors, appColors.background)
     }
@@ -245,7 +229,9 @@ fun DukaanLockerApp(
     // primary navbar, so its strip is dark and the clock / battery icons must
     // turn white there. Drive the icon appearance from the strip colour itself
     // instead of the theme, or those icons end up dark-on-dark.
-    val darkStatusBarIcons = statusBarTarget.luminance() > 0.5f
+    val darkStatusBarIcons =
+        if (!isDarkTheme && state.currentScreen is Screen.Onboarding) true
+        else statusBarTarget.luminance() > 0.5f
 
     val activity = context as? Activity
     LaunchedEffect(isDarkTheme, darkStatusBarIcons) {
@@ -258,9 +244,36 @@ fun DukaanLockerApp(
 
     CompositionLocalProvider(LocalAppLanguage provides state.language) {
         DukaanLockerTheme(darkTheme = isDarkTheme) {
+            if (state.showCustomDocDialog) {
+                CustomDocumentDialog(
+                    onDismiss = {
+                        vm.dismissCustomDocDialog()
+                        customDocFileName = null
+                        customDocFileUri = null
+                    },
+                    onUpload = { docName ->
+                        val uri = customDocFileUri
+                        if (uri != null && docName.isNotBlank()) {
+                            vm.uploadCustomDocument(docName, uri)
+                            customDocFileName = null
+                            customDocFileUri = null
+                        }
+                    },
+                    selectedFileName = customDocFileName,
+                    onChooseFile = { showCustomDocPicker = true }
+                )
+            }
             Surface(modifier = Modifier.fillMaxSize(), color = windowBg) {
                 Column(modifier = Modifier.fillMaxSize()) {
-                    Box(modifier = Modifier.fillMaxWidth().background(statusBarColor).statusBarsPadding())
+                    if (state.currentScreen is Screen.Onboarding) {
+                        // Let the onboarding header extend under the status bar so
+                        // the strip and the header read as one layer (no double padding).
+                        Spacer(modifier = Modifier.fillMaxWidth().height(0.dp))
+                    } else {
+                        Box(
+                            modifier = Modifier.fillMaxWidth().background(statusBarColor).statusBarsPadding()
+                        )
+                    }
 
                     Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                         if (state.isAppUnlocked) {

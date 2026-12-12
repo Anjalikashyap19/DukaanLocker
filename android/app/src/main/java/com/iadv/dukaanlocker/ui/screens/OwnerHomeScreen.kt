@@ -662,7 +662,12 @@ private fun BusinessDetailView(
                     Spacer(modifier = Modifier.width(4.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(business.name, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(AppStrings.get(lang, business.category), fontSize = 12.sp, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        // Category in normal lower case, never in caps.
+                        Text(
+                            AppStrings.get(lang, business.category).lowercase(),
+                            fontSize = 12.sp, color = colors.textSecondary,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis
+                        )
                     }
                     IconButton(onClick = onEdit) {
                         Icon(Icons.Default.Edit, contentDescription = AppStrings.get(lang, "Edit"), tint = colors.primary)

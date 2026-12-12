@@ -1501,6 +1501,152 @@ object AppStrings {
         )
     )
 
+    // Text added with the redesigned About App screen. It lives in its own map
+    // so the long maps above stay easy to scan; `get` checks both.
+    private val extraTranslations: Map<String, Map<String, String>> = mapOf(
+        "hi" to mapOf(
+            "Your business documents stay private." to "आपके व्यावसायिक दस्तावेज़ निजी रहते हैं।",
+            "No ads. No tracking. No selling of your data. Your records stay in your account and on your device." to "कोई विज्ञापन नहीं। कोई ट्रैकिंग नहीं। आपका डेटा नहीं बेचा जाता। आपके रिकॉर्ड आपके खाते और आपके डिवाइस में रहते हैं।",
+            "About the app" to "ऐप के बारे में",
+            "Data Security" to "डेटा सुरक्षा",
+            "We protect your data with encryption when it moves and when it is stored. Only you and the managers you invite can open your documents. App Lock adds a fingerprint or PIN check each time the app opens." to "हम आपके डेटा को भेजे जाने और संग्रहीत होने, दोनों समय एन्क्रिप्शन से सुरक्षित रखते हैं। केवल आप और आपके द्वारा जोड़े गए प्रबंधक ही आपके दस्तावेज़ खोल सकते हैं। ऐप लॉक हर बार ऐप खुलने पर फिंगरप्रिंट या पिन जांच जोड़ता है।",
+            "Your control" to "आपका नियंत्रण",
+            "You can edit your profile, remove a manager, move documents to Bin or delete your account at any time. For help, open Help & Support." to "आप कभी भी अपनी प्रोफ़ाइल बदल सकते हैं, प्रबंधक हटा सकते हैं, दस्तावेज़ बिन में डाल सकते हैं या अपना खाता हटा सकते हैं। मदद के लिए मदद और सहायता खोलें।",
+            "Auto-fetch and reminders" to "ऑटो-फ़ेच और अनुस्मारक",
+            "Auto-Fetch gets official certificates from government portals with the registration number you give. Renewal reminders tell you before a document expires, so you never pay a late fee." to "ऑटो-फ़ेच आपके दिए पंजीकरण संख्या से सरकारी पोर्टलों से आधिकारिक प्रमाणपत्र लाता है। नवीनीकरण अनुस्मारक दस्तावेज़ समाप्त होने से पहले बताते हैं, ताकि आपको देर शुल्क न देना पड़े।",
+            "Apply New" to "नया आवेदन करें"
+        ),
+        "as" to mapOf(
+            "Your business documents stay private." to "আপোনাৰ ব্যৱসায়িক নথিসমূহ ব্যক্তিগত হৈ থাকে।",
+            "No ads. No tracking. No selling of your data. Your records stay in your account and on your device." to "কোনো বিজ্ঞাপন নাই। কোনো ট্ৰেকিং নাই। আপোনাৰ ডেটা বিক্ৰী নহয়। আপোনাৰ ৰেকৰ্ড আপোনাৰ একাউণ্ট আৰু ডিভাইচত থাকে।",
+            "About the app" to "এপৰ বিষয়ে",
+            "Data Security" to "ডেটা সুৰক্ষা",
+            "We protect your data with encryption when it moves and when it is stored. Only you and the managers you invite can open your documents. App Lock adds a fingerprint or PIN check each time the app opens." to "আমি আপোনাৰ ডেটা প্ৰেৰণ আৰু সংৰক্ষণ দুয়ো সময়তে এনক্ৰিপচনৰে সুৰক্ষিত ৰাখোঁ। কেৱল আপুনি আৰু আপুনি যোগ কৰা পৰিচালকসকলে আপোনাৰ নথি খুলিব পাৰে। এপ লকে এপ খোলাৰ প্ৰতিটো বাৰত ফিংগাৰপ্ৰিণ্ট বা পিন পৰীক্ষা যোগ কৰে।",
+            "Your control" to "আপোনাৰ নিয়ন্ত্ৰণ",
+            "You can edit your profile, remove a manager, move documents to Bin or delete your account at any time. For help, open Help & Support." to "আপুনি যিকোনো সময়ত প্ৰ'ফাইল সম্পাদনা কৰিব, পৰিচালক আঁতৰাব, নথি বিনত স্থানান্তৰ কৰিব বা একাউণ্ট মচিব পাৰে। সহায়ৰ বাবে সহায় আৰু সমৰ্থন খোলক।",
+            "Auto-fetch and reminders" to "অটো-ফেচ আৰু সোঁৱৰণী",
+            "Auto-Fetch gets official certificates from government portals with the registration number you give. Renewal reminders tell you before a document expires, so you never pay a late fee." to "অটো-ফেচে আপুনি দিয়া পঞ্জীয়ন নম্বৰৰ সৈতে চৰকাৰী পৰ্টেলৰ পৰা চৰকাৰী প্ৰমাণপত্ৰ আনে। নৱীকৰণ সোঁৱৰণীয়ে নথিৰ ম্যাদ শেষ হোৱাৰ আগতে জনায়, যাতে আপুনি পলম মাচুল নিদিয়ে।",
+            "Apply New" to "নতুন আবেদন কৰক"
+        ),
+        "bn" to mapOf(
+            "Your business documents stay private." to "আপনার ব্যবসার নথিগুলি ব্যক্তিগত থাকে।",
+            "No ads. No tracking. No selling of your data. Your records stay in your account and on your device." to "কোনও বিজ্ঞাপন নেই। কোনও ট্র্যাকিং নেই। আপনার ডেটা বিক্রি হয় না। আপনার রেকর্ড আপনার অ্যাকাউন্টে ও আপনার ডিভাইসে থাকে।",
+            "About the app" to "অ্যাপ সম্পর্কে",
+            "Data Security" to "ডেটা সুরক্ষা",
+            "We protect your data with encryption when it moves and when it is stored. Only you and the managers you invite can open your documents. App Lock adds a fingerprint or PIN check each time the app opens." to "আমরা আপনার ডেটা পাঠানোর সময় ও সংরক্ষণের সময় — দুই ক্ষেত্রেই এনক্রিপশন দিয়ে সুরক্ষিত রাখি। কেবল আপনি এবং আপনার যোগ করা ম্যানেজাররা আপনার নথি খুলতে পারেন। অ্যাপ লক অ্যাপ খোলার প্রতিবার ফিঙ্গারপ্রিন্ট বা পিন যাচাই যোগ করে।",
+            "Your control" to "আপনার নিয়ন্ত্রণ",
+            "You can edit your profile, remove a manager, move documents to Bin or delete your account at any time. For help, open Help & Support." to "আপনি যেকোনো সময় প্রোফাইল সম্পাদনা করতে, ম্যানেজার সরাতে, নথি বিনে সরাতে বা অ্যাকাউন্ট মুছতে পারেন। সাহায্যের জন্য সহায়তা ও সমর্থন খুলুন।",
+            "Auto-fetch and reminders" to "অটো-ফেচ ও রিমাইন্ডার",
+            "Auto-Fetch gets official certificates from government portals with the registration number you give. Renewal reminders tell you before a document expires, so you never pay a late fee." to "অটো-ফেচ আপনি দেওয়া নিবন্ধন নম্বর দিয়ে সরকারি পোর্টাল থেকে অফিসিয়াল সার্টিফিকেট আনে। রিনিউয়াল রিমাইন্ডার নথির মেয়াদ শেষ হওয়ার আগে জানায়, যাতে দেরি ফি না দিতে হয়।",
+            "Apply New" to "নতুন আবেদন করুন"
+        ),
+        "gu" to mapOf(
+            "Your business documents stay private." to "તમારા વ્યવસાયના દસ્તાવેજ ખાનગી રહે છે.",
+            "No ads. No tracking. No selling of your data. Your records stay in your account and on your device." to "કોઈ જાહેરાત નહીં. કોઈ ટ્રેકિંગ નહીં. તમારો ડેટા વેચાતો નથી. તમારા રેકોર્ડ તમારા ખાતામાં અને તમારા ઉપકરણમાં રહે છે.",
+            "About the app" to "એપ વિશે",
+            "Data Security" to "ડેટા સુરક્ષા",
+            "We protect your data with encryption when it moves and when it is stored. Only you and the managers you invite can open your documents. App Lock adds a fingerprint or PIN check each time the app opens." to "અમે તમારો ડેટા મોકલતી વખતે અને સંગ્રહિત કરતી વખતે, બંને સમયે એન્ક્રિપ્શનથી સુરક્ષિત રાખીએ છીએ. ફક્ત તમે અને તમે ઉમેરેલા મેનેજર તમારા દસ્તાવેજ ખોલી શકો છો. એપ લોક એપ ખૂલે ત્યારે દર વખતે ફિંગરપ્રિન્ટ કે પિન ચકાસણી ઉમેરે છે.",
+            "Your control" to "તમારો નિયંત્રણ",
+            "You can edit your profile, remove a manager, move documents to Bin or delete your account at any time. For help, open Help & Support." to "તમે કોઈપણ સમયે પ્રોફાઇલ સંપાદિત કરી શકો, મેનેજર દૂર કરી શકો, દસ્તાવેજ બિનમાં મૂકી શકો કે ખાતું ડિલીટ કરી શકો. મદદ માટે મદદ અને સહાય ખોલો.",
+            "Auto-fetch and reminders" to "ઓટો-ફેચ અને રિમાઇન્ડર",
+            "Auto-Fetch gets official certificates from government portals with the registration number you give. Renewal reminders tell you before a document expires, so you never pay a late fee." to "ઓટો-ફેચ તમે આપેલા નોંધણી નંબર સાથે સરકારી પોર્ટલ પરથી અધિકૃત પ્રમાણપત્ર લાવે છે. રિન્યુઅલ રિમાઇન્ડર દસ્તાવેજની મુદત પૂરી થવાના પહેલાં જણાવે છે, જેથી તમે મોડી ફી ન ભરો.",
+            "Apply New" to "નવી અરજી કરો"
+        ),
+        "kn" to mapOf(
+            "Your business documents stay private." to "ನಿಮ್ಮ ವ್ಯಾಪಾರದ ದಾಖಲೆಗಳು ಖಾಸಗಿಯಾಗಿ ಉಳಿಯುತ್ತವೆ.",
+            "No ads. No tracking. No selling of your data. Your records stay in your account and on your device." to "ಜಾಹೀರಾತು ಇಲ್ಲ. ಟ್ರ್ಯಾಕಿಂಗ್ ಇಲ್ಲ. ನಿಮ್ಮ ಡೇಟಾ ಮಾರಾಟವಾಗುವುದಿಲ್ಲ. ನಿಮ್ಮ ದಾಖಲೆಗಳು ನಿಮ್ಮ ಖಾತೆ ಮತ್ತು ನಿಮ್ಮ ಸಾಧನದಲ್ಲಿ ಉಳಿಯುತ್ತವೆ.",
+            "About the app" to "ಆ್ಯಪ್ ಬಗ್ಗೆ",
+            "Data Security" to "ಡೇಟಾ ಭದ್ರತೆ",
+            "We protect your data with encryption when it moves and when it is stored. Only you and the managers you invite can open your documents. App Lock adds a fingerprint or PIN check each time the app opens." to "ನಿಮ್ಮ ಡೇಟಾವನ್ನು ಕಳುಹಿಸುವಾಗ ಮತ್ತು ಸಂಗ್ರಹಿಸುವಾಗ ಎರಡೂ ಸಮಯದಲ್ಲಿ ನಾವು ಎನ್‌ಕ್ರಿಪ್ಷನ್ ಮೂಲಕ ರಕ್ಷಿಸುತ್ತೇವೆ. ನೀವು ಮತ್ತು ನೀವು ಸೇರಿಸಿದ ಮ್ಯಾನೇಜರ್‌ಗಳು ಮಾತ್ರ ನಿಮ್ಮ ದಾಖಲೆಗಳನ್ನು ತೆರೆಯಬಹುದು. ಆ್ಯಪ್ ತೆರೆಯುವ ಪ್ರತಿ ಬಾರಿ ಆ್ಯಪ್ ಲಾಕ್ ಫಿಂಗರ್‌ಪ್ರಿಂಟ್ ಅಥವಾ ಪಿನ್ ಪರಿಶೀಲನೆ ಸೇರಿಸುತ್ತದೆ.",
+            "Your control" to "ನಿಮ್ಮ ನಿಯಂತ್ರಣ",
+            "You can edit your profile, remove a manager, move documents to Bin or delete your account at any time. For help, open Help & Support." to "ನೀವು ಯಾವಾಗ ಬೇಕಾದರೂ ಪ್ರೊಫೈಲ್ ಸಂಪಾದಿಸಬಹುದು, ಮ್ಯಾನೇಜರ್ ತೆಗೆಯಬಹುದು, ದಾಖಲೆಗಳನ್ನು ಬಿನ್‌ಗೆ ಸರಿಸಬಹುದು ಅಥವಾ ಖಾತೆ ಅಳಿಸಬಹುದು. ಸಹಾಯಕ್ಕಾಗಿ ಸಹಾಯ ಮತ್ತು ಬೆಂಬಲ ತೆರೆಯಿರಿ.",
+            "Auto-fetch and reminders" to "ಆಟೋ-ಫೆಚ್ ಮತ್ತು ಜ್ಞಾಪನೆಗಳು",
+            "Auto-Fetch gets official certificates from government portals with the registration number you give. Renewal reminders tell you before a document expires, so you never pay a late fee." to "ಆಟೋ-ಫೆಚ್ ನೀವು ನೀಡಿದ ನೋಂದಣಿ ಸಂಖ್ಯೆಯಿಂದ ಸರ್ಕಾರಿ ಪೋರ್ಟಲ್‌ಗಳಿಂದ ಅಧಿಕೃತ ಪ್ರಮಾಣಪತ್ರಗಳನ್ನು ತರುತ್ತದೆ. ನವೀಕರಣ ಜ್ಞಾಪನೆಗಳು ದಾಖಲೆ ಮುಗಿಯುವ ಮೊದಲು ತಿಳಿಸುತ್ತವೆ, ಆದ್ದರಿಂದ ತಡ ಶುಲ್ಕ ತೆರಬೇಕಾಗಿಲ್ಲ.",
+            "Apply New" to "ಹೊಸ ಅರ್ಜಿ ಸಲ್ಲಿಸಿ"
+        ),
+        "ml" to mapOf(
+            "Your business documents stay private." to "നിങ്ങളുടെ ബിസിനസ് രേഖകൾ സ്വകാര്യമായി നിൽക്കുന്നു.",
+            "No ads. No tracking. No selling of your data. Your records stay in your account and on your device." to "പരസ്യങ്ങളില്ല. ട്രാക്കിംഗ് ഇല്ല. നിങ്ങളുടെ ഡാറ്റ വിൽക്കുന്നില്ല. നിങ്ങളുടെ രേഖകൾ നിങ്ങളുടെ അക്കൗണ്ടിലും ഉപകരണത്തിലും തന്നെ നിൽക്കുന്നു.",
+            "About the app" to "ആപ്പിനെക്കുറിച്ച്",
+            "Data Security" to "ഡാറ്റ സുരക്ഷ",
+            "We protect your data with encryption when it moves and when it is stored. Only you and the managers you invite can open your documents. App Lock adds a fingerprint or PIN check each time the app opens." to "നിങ്ങളുടെ ഡാറ്റ അയയ്ക്കുമ്പോഴും സൂക്ഷിക്കുമ്പോഴും എൻക്രിപ്ഷൻ ഉപയോഗിച്ച് ഞങ്ങൾ സംരക്ഷിക്കുന്നു. നിങ്ങളും നിങ്ങൾ ചേർത്ത മാനേജർമാരും മാത്രമേ നിങ്ങളുടെ രേഖകൾ തുറക്കാൻ കഴിയൂ. ആപ്പ് തുറക്കുമ്പോൾ എല്ലാ തവണയും ആപ്പ് ലോക്ക് വിരലടയാളം അല്ലെങ്കിൽ പിൻ പരിശോധന ചേർക്കുന്നു.",
+            "Your control" to "നിങ്ങളുടെ നിയന്ത്രണം",
+            "You can edit your profile, remove a manager, move documents to Bin or delete your account at any time. For help, open Help & Support." to "എപ്പോൾ വേണമെങ്കിലും പ്രൊഫൈൽ മാറ്റാം, മാനേജറെ നീക്കാം, രേഖകൾ ബിന്നിലേക്ക് മാറ്റാം, അല്ലെങ്കിൽ അക്കൗണ്ട് ഇല്ലാതാക്കാം. സഹായത്തിനായി സഹായവും പിന്തുണയും തുറക്കുക.",
+            "Auto-fetch and reminders" to "ഓട്ടോ-ഫെച്ചും ഓർമ്മപ്പെടുത്തലുകളും",
+            "Auto-Fetch gets official certificates from government portals with the registration number you give. Renewal reminders tell you before a document expires, so you never pay a late fee." to "നിങ്ങൾ നൽകുന്ന രജിസ്ട്രേഷൻ നമ്പർ ഉപയോഗിച്ച് ഓട്ടോ-ഫെച്ച് സർക്കാർ പോർട്ടലുകളിൽ നിന്ന് ഔദ്യോഗിക സർട്ടിഫിക്കറ്റുകൾ കൊണ്ടുവരുന്നു. രേഖ കാലഹരണപ്പെടുന്നതിന് മുൻപ് പുതുക്കൽ ഓർമ്മപ്പെടുത്തലുകൾ അറിയിക്കുന്നു, അതിനാൽ വൈകിയുള്ള ഫീസ് നൽകേണ്ടതില്ല.",
+            "Apply New" to "പുതിയ അപേക്ഷ"
+        ),
+        "mr" to mapOf(
+            "Your business documents stay private." to "तुमची व्यावसायिक कागदपत्रे खाजगी राहतात.",
+            "No ads. No tracking. No selling of your data. Your records stay in your account and on your device." to "जाहिराती नाहीत. ट्रॅकिंग नाही. तुमचा डेटा विकला जात नाही. तुमच्या नोंदी तुमच्या खात्यात आणि तुमच्या डिव्हाइसवर राहतात.",
+            "About the app" to "अ‍ॅपबद्दल",
+            "Data Security" to "डेटा सुरक्षा",
+            "We protect your data with encryption when it moves and when it is stored. Only you and the managers you invite can open your documents. App Lock adds a fingerprint or PIN check each time the app opens." to "तुमचा डेटा पाठवताना आणि साठवताना, दोन्ही वेळी आम्ही एन्क्रिप्शनने सुरक्षित ठेवतो. फक्त तुम्ही आणि तुम्ही जोडलेले व्यवस्थापक तुमची कागदपत्रे उघडू शकता. अ‍ॅप उघडल्यावर प्रत्येक वेळी अ‍ॅप लॉक फिंगरप्रिंट किंवा पिन तपासणी जोडतो.",
+            "Your control" to "तुमचे नियंत्रण",
+            "You can edit your profile, remove a manager, move documents to Bin or delete your account at any time. For help, open Help & Support." to "तुम्ही कधीही प्रोफाइल बदलू शकता, व्यवस्थापक काढू शकता, कागदपत्रे बिनमध्ये टाकू शकता किंवा खाते हटवू शकता. मदतीसाठी मदत आणि सहाय्य उघडा.",
+            "Auto-fetch and reminders" to "ऑटो-फेच आणि स्मरणपत्रे",
+            "Auto-Fetch gets official certificates from government portals with the registration number you give. Renewal reminders tell you before a document expires, so you never pay a late fee." to "ऑटो-फेच तुम्ही दिलेल्या नोंदणी क्रमांकाने सरकारी पोर्टलवरून अधिकृत प्रमाणपत्रे आणते. नूतनीकरण स्मरणपत्रे कागदपत्र संपण्यापूर्वी सांगतात, म्हणून उशिराचे शुल्क भरावे लागत नाही.",
+            "Apply New" to "नवीन अर्ज करा"
+        ),
+        "or" to mapOf(
+            "Your business documents stay private." to "ଆପଣଙ୍କ ବ୍ୟବସାୟିକ ଦଲିଲ ଗୋପନୀୟ ରହେ।",
+            "No ads. No tracking. No selling of your data. Your records stay in your account and on your device." to "କୌଣସି ବିଜ୍ଞାପନ ନାହିଁ। କୌଣସି ଟ୍ରାକିଂ ନାହିଁ। ଆପଣଙ୍କ ଡାଟା ବିକ୍ରି ହୁଏ ନାହିଁ। ଆପଣଙ୍କ ରେକର୍ଡ ଆପଣଙ୍କ ଖାତା ଓ ଡିଭାଇସରେ ରହେ।",
+            "About the app" to "ଆପ୍ ବିଷୟରେ",
+            "Data Security" to "ଡାଟା ସୁରକ୍ଷା",
+            "We protect your data with encryption when it moves and when it is stored. Only you and the managers you invite can open your documents. App Lock adds a fingerprint or PIN check each time the app opens." to "ଆମେ ଆପଣଙ୍କ ଡାଟାକୁ ପଠାଇବା ଓ ସଂରକ୍ଷଣ କରିବା ସମୟରେ ଏନକ୍ରିପସନରେ ସୁରକ୍ଷିତ ରଖୁ। କେବଳ ଆପଣ ଓ ଆପଣ ଯୋଡ଼ିଥିବା ମ୍ୟାନେଜର ଆପଣଙ୍କ ଦଲିଲ ଖୋଲିପାରିବେ। ଆପ୍ ଖୋଲିବା ପ୍ରତ୍ୟେକ ଥର ଆପ୍ ଲକ୍ ଫିଙ୍ଗରପ୍ରିଣ୍ଟ କିମ୍ବା ପିନ ଯାଞ୍ଚ ଯୋଡ଼େ।",
+            "Your control" to "ଆପଣଙ୍କ ନିୟନ୍ତ୍ରଣ",
+            "You can edit your profile, remove a manager, move documents to Bin or delete your account at any time. For help, open Help & Support." to "ଆପଣ ଯେକୌଣସି ସମୟରେ ପ୍ରୋଫାଇଲ ସମ୍ପାଦନ କରିପାରିବେ, ମ୍ୟାନେଜର ହଟାଇପାରିବେ, ଦଲିଲ ବିନକୁ ଘୁଞ୍ଚାଇପାରିବେ କିମ୍ବା ଖାତା ଡିଲିଟ କରିପାରିବେ। ସହାୟତା ପାଇଁ ସହାୟତା ଓ ସମର୍ଥନ ଖୋଲନ୍ତୁ।",
+            "Auto-fetch and reminders" to "ଅଟୋ-ଫେଚ ଓ ସ୍ମରଣିକା",
+            "Auto-Fetch gets official certificates from government portals with the registration number you give. Renewal reminders tell you before a document expires, so you never pay a late fee." to "ଅଟୋ-ଫେଚ ଆପଣ ଦେଇଥିବା ପଞ୍ଜୀକରଣ ନମ୍ବର ସହ ସରକାରୀ ପୋର୍ଟାଲରୁ ଅଫିସିଆଲ ପ୍ରମାଣପତ୍ର ଆଣେ। ନବୀକରଣ ସ୍ମରଣିକା ଦଲିଲ ସରିବା ପୂର୍ବରୁ ଜଣାଏ, ତେଣୁ ଆପଣ ବିଳମ୍ବ ଫି ଦେବେ ନାହିଁ।",
+            "Apply New" to "ନୂଆ ଆବେଦନ କରନ୍ତୁ"
+        ),
+        "pa" to mapOf(
+            "Your business documents stay private." to "ਤੁਹਾਡੇ ਕਾਰੋਬਾਰੀ ਦਸਤਾਵੇਜ਼ ਨਿੱਜੀ ਰਹਿੰਦੇ ਹਨ।",
+            "No ads. No tracking. No selling of your data. Your records stay in your account and on your device." to "ਕੋਈ ਇਸ਼ਤਿਹਾਰ ਨਹੀਂ। ਕੋਈ ਟਰੈਕਿੰਗ ਨਹੀਂ। ਤੁਹਾਡਾ ਡੇਟਾ ਵੇਚਿਆ ਨਹੀਂ ਜਾਂਦਾ। ਤੁਹਾਡੇ ਰਿਕਾਰਡ ਤੁਹਾਡੇ ਖਾਤੇ ਅਤੇ ਤੁਹਾਡੇ ਡਿਵਾਈਸ ਵਿੱਚ ਰਹਿੰਦੇ ਹਨ।",
+            "About the app" to "ਐਪ ਬਾਰੇ",
+            "Data Security" to "ਡੇਟਾ ਸੁਰੱਖਿਆ",
+            "We protect your data with encryption when it moves and when it is stored. Only you and the managers you invite can open your documents. App Lock adds a fingerprint or PIN check each time the app opens." to "ਅਸੀਂ ਤੁਹਾਡੇ ਡੇਟਾ ਨੂੰ ਭੇਜਣ ਅਤੇ ਸੰਭਾਲਣ, ਦੋਵੇਂ ਸਮੇਂ ਐਨਕ੍ਰਿਪਸ਼ਨ ਨਾਲ ਸੁਰੱਖਿਅਤ ਰੱਖਦੇ ਹਾਂ। ਸਿਰਫ਼ ਤੁਸੀਂ ਅਤੇ ਤੁਹਾਡੇ ਜੋੜੇ ਮੈਨੇਜਰ ਹੀ ਤੁਹਾਡੇ ਦਸਤਾਵੇਜ਼ ਖੋਲ੍ਹ ਸਕਦੇ ਹਨ। ਐਪ ਲਾਕ ਹਰ ਵਾਰ ਐਪ ਖੁੱਲ੍ਹਣ 'ਤੇ ਫਿੰਗਰਪ੍ਰਿੰਟ ਜਾਂ ਪਿੰਨ ਜਾਂਚ ਜੋੜਦਾ ਹੈ।",
+            "Your control" to "ਤੁਹਾਡਾ ਕੰਟਰੋਲ",
+            "You can edit your profile, remove a manager, move documents to Bin or delete your account at any time. For help, open Help & Support." to "ਤੁਸੀਂ ਕਦੇ ਵੀ ਪ੍ਰੋਫ਼ਾਈਲ ਬਦਲ ਸਕਦੇ ਹੋ, ਮੈਨੇਜਰ ਹਟਾ ਸਕਦੇ ਹੋ, ਦਸਤਾਵੇਜ਼ ਬਿਨ ਵਿੱਚ ਪਾ ਸਕਦੇ ਹੋ ਜਾਂ ਖਾਤਾ ਡਿਲੀਟ ਕਰ ਸਕਦੇ ਹੋ। ਮਦਦ ਲਈ ਮਦਦ ਅਤੇ ਸਹਾਇਤਾ ਖੋਲ੍ਹੋ।",
+            "Auto-fetch and reminders" to "ਆਟੋ-ਫੈਚ ਅਤੇ ਯਾਦ-ਦਿਹਾਣੀਆਂ",
+            "Auto-Fetch gets official certificates from government portals with the registration number you give. Renewal reminders tell you before a document expires, so you never pay a late fee." to "ਆਟੋ-ਫੈਚ ਤੁਹਾਡੇ ਦਿੱਤੇ ਰਜਿਸਟ੍ਰੇਸ਼ਨ ਨੰਬਰ ਨਾਲ ਸਰਕਾਰੀ ਪੋਰਟਲਾਂ ਤੋਂ ਅਧਿਕਾਰਤ ਸਰਟੀਫਿਕੇਟ ਲਿਆਉਂਦਾ ਹੈ। ਨਵੀਨੀਕਰਨ ਯਾਦ-ਦਿਹਾਣੀਆਂ ਦਸਤਾਵੇਜ਼ ਖ਼ਤਮ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਦੱਸਦੀਆਂ ਹਨ, ਤਾਂ ਜੋ ਤੁਸੀਂ ਦੇਰੀ ਦਾ ਫ਼ੀਸ ਨਾ ਦਿਓ।",
+            "Apply New" to "ਨਵੀਂ ਅਰਜ਼ੀ ਦਿਓ"
+        ),
+        "ta" to mapOf(
+            "Your business documents stay private." to "உங்கள் வணிக ஆவணங்கள் தனிப்பட்டதாக இருக்கும்.",
+            "No ads. No tracking. No selling of your data. Your records stay in your account and on your device." to "விளம்பரங்கள் இல்லை. கண்காணிப்பு இல்லை. உங்கள் தரவு விற்கப்படாது. உங்கள் பதிவுகள் உங்கள் கணக்கிலும் சாதனத்திலும் இருக்கும்.",
+            "About the app" to "செயலி பற்றி",
+            "Data Security" to "தரவு பாதுகாப்பு",
+            "We protect your data with encryption when it moves and when it is stored. Only you and the managers you invite can open your documents. App Lock adds a fingerprint or PIN check each time the app opens." to "உங்கள் தரவை அனுப்பும்போதும் சேமிக்கும்போதும் என்க்ரிப்ஷனால் நாங்கள் பாதுகாக்கிறோம். நீங்களும் நீங்கள் சேர்த்த மேலாளர்களும் மட்டுமே உங்கள் ஆவணங்களைத் திறக்க முடியும். செயலி திறக்கும் ஒவ்வொரு முறையும் ஆப் லாக் கைரேகை அல்லது பின் சரிபார்ப்பைச் சேர்க்கிறது.",
+            "Your control" to "உங்கள் கட்டுப்பாடு",
+            "You can edit your profile, remove a manager, move documents to Bin or delete your account at any time. For help, open Help & Support." to "எப்போது வேண்டுமானாலும் சுயவிவரத்தைத் திருத்தலாம், மேலாளரை நீக்கலாம், ஆவணங்களை பின்னுக்கு நகர்த்தலாம் அல்லது கணக்கை நீக்கலாம். உதவிக்கு உதவி மற்றும் ஆதரவைத் திறக்கவும்.",
+            "Auto-fetch and reminders" to "ஆட்டோ-ஃபெட்ச் மற்றும் நினைவூட்டல்கள்",
+            "Auto-Fetch gets official certificates from government portals with the registration number you give. Renewal reminders tell you before a document expires, so you never pay a late fee." to "நீங்கள் தரும் பதிவு எண்ணைக் கொண்டு ஆட்டோ-ஃபெட்ச் அரசு இணையதளங்களில் இருந்து அதிகாரப்பூர்வ சான்றிதழ்களைப் பெறுகிறது. புதுப்பித்தல் நினைவூட்டல்கள் ஆவணம் காலாவதியாகும் முன் தெரிவிக்கும், எனவே தாமதக் கட்டணம் செலுத்த வேண்டாம்.",
+            "Apply New" to "புதிய விண்ணப்பம்"
+        ),
+        "te" to mapOf(
+            "Your business documents stay private." to "మీ వ్యాపార పత్రాలు ప్రైవేట్‌గా ఉంటాయి.",
+            "No ads. No tracking. No selling of your data. Your records stay in your account and on your device." to "ప్రకటనలు లేవు. ట్రాకింగ్ లేదు. మీ డేటా అమ్మబడదు. మీ రికార్డులు మీ ఖాతాలో మరియు మీ పరికరంలో ఉంటాయి.",
+            "About the app" to "యాప్ గురించి",
+            "Data Security" to "డేటా భద్రత",
+            "We protect your data with encryption when it moves and when it is stored. Only you and the managers you invite can open your documents. App Lock adds a fingerprint or PIN check each time the app opens." to "మీ డేటాను పంపేటప్పుడు మరియు నిల్వ చేసేటప్పుడు ఎన్‌క్రిప్షన్‌తో మేము రక్షిస్తాము. మీరు మరియు మీరు జోడించిన మేనేజర్లు మాత్రమే మీ పత్రాలను తెరవగలరు. యాప్ తెరిచిన ప్రతిసారీ యాప్ లాక్ వేలిముద్ర లేదా పిన్ తనిఖీని జోడిస్తుంది.",
+            "Your control" to "మీ నియంత్రణ",
+            "You can edit your profile, remove a manager, move documents to Bin or delete your account at any time. For help, open Help & Support." to "మీరు ఎప్పుడైనా ప్రొఫైల్ మార్చవచ్చు, మేనేజర్‌ను తీసివేయవచ్చు, పత్రాలను బిన్‌కు తరలించవచ్చు లేదా ఖాతాను తొలగించవచ్చు. సహాయం కోసం సహాయం మరియు మద్దతు తెరవండి.",
+            "Auto-fetch and reminders" to "ఆటో-ఫెచ్ మరియు రిమైండర్లు",
+            "Auto-Fetch gets official certificates from government portals with the registration number you give. Renewal reminders tell you before a document expires, so you never pay a late fee." to "మీరు ఇచ్చిన నమోదు నంబర్‌తో ఆటో-ఫెచ్ ప్రభుత్వ పోర్టళ్ల నుండి అధికారిక ధృవపత్రాలను తెస్తుంది. పత్రం గడువు ముగిసే ముందు పునరుద్ధరణ రిమైండర్లు తెలియజేస్తాయి, కాబట్టి ఆలస్య రుసుము చెల్లించాల్సిన అవసరం లేదు.",
+            "Apply New" to "కొత్త దరఖాస్తు"
+        )
+    )
+
     fun get(code: String, key: String): String =
-        translations[code]?.get(key) ?: key
+        translations[code]?.get(key)
+            ?: extraTranslations[code]?.get(key)
+            ?: extraStringsA[code]?.get(key)
+            ?: extraStringsB[code]?.get(key)
+            ?: extraStringsC[code]?.get(key)
+            ?: extraStringsD[code]?.get(key)
+            ?: extraStringsE[code]?.get(key)
+            ?: extraStringsF[code]?.get(key)
+            ?: extraStringsG[code]?.get(key)
+            ?: key
 }

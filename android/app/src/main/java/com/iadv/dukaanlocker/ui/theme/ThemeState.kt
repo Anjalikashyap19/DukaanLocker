@@ -39,8 +39,8 @@ data class AppColors(
     //   alert panel  = lifted #45404F plate, light text (warnings, inline errors)
     //   alert plate  = solid #E2DDE7 plate, dark text (a loud, one-off alert)
     //   success panel = inset #17151C well with a #45404F edge, light text
-    val alertPanel: Color get() = if (isDark) BorderDark else error.copy(alpha = 0.08f)
-    val alertPanelBorder: Color get() = if (isDark) TextSecondaryDark else error.copy(alpha = 0.35f)
+    val alertPanel: Color get() = if (isDark) SurfaceVariantDark else error.copy(alpha = 0.08f)
+    val alertPanelBorder: Color get() = if (isDark) BorderDark else error.copy(alpha = 0.35f)
     val alertPanelContent: Color get() = if (isDark) TextPrimaryDark else error
     val errorPlate: Color get() = if (isDark) TextPrimaryDark else alertPanel
     val errorPlateContent: Color get() = if (isDark) BgDark else alertPanelContent
@@ -63,13 +63,13 @@ data class AppColors(
     }
 }
 
-// Dark mode is pure grey-purple: every token comes from the six swatches
-// (#17151C, #292531, #45404F, #716879, #AAA2B3, #E2DDE7). Buttons invert to a
-// light fill with dark text, the usual way to show an action without a hue.
+// Dark mode: near-black surfaces and one gold accent. The gold fills buttons,
+// the selected tab and the document card edge, so the action is the loudest
+// thing on the screen and the surfaces stay calm.
 val DarkAppColors = AppColors(
     background = BgDark,
     cardBg = SurfaceDark,
-    primary = TextPrimaryDark,
+    primary = GoldDark,
     accent = TextSecondaryDark,
     textSecondary = TextSecondaryDark,
     border = BorderDark,
@@ -78,24 +78,24 @@ val DarkAppColors = AppColors(
     uploadGreen = TextPrimaryDark,
     warning = MutedDark,
     textPrimary = TextPrimaryDark,
-    textOnPrimary = BgDark,
-    error = TextPrimaryDark,
+    textOnPrimary = OnGold,
+    error = ErrorColor,
     isDark = true,
 )
 
 val LightAppColors = AppColors(
     background = BgLight,
     cardBg = SurfaceLight,
-    primary = BrandDark,
+    primary = GoldLight,
     accent = BrandAction,
     textSecondary = TextSecondaryLight,
     border = BorderLight,
-    secondary = BrandDark,
+    secondary = TextPrimaryLight,
     success = SuccessColor,
     uploadGreen = ForestGreen,
     warning = WarningColor,
     textPrimary = TextPrimaryLight,
-    textOnPrimary = TextOnBrand,
+    textOnPrimary = OnGold,
     error = ErrorColor,
 )
 

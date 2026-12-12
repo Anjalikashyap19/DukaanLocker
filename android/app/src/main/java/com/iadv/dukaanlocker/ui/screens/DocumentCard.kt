@@ -2,8 +2,15 @@ package com.iadv.dukaanlocker.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.border
@@ -24,17 +31,24 @@ import androidx.compose.material3.*
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -59,12 +73,18 @@ fun applyUrlFor(type: String): String? = when (type) {
     "DRUG_LICENSE", "DrugLicense" -> "https://indiaadvocacy.in/license/drug-license/"
     "GST" -> "https://indiaadvocacy.in/taxation/gst/"
     "SHOP_INSURANCE", "ShopInsurance" -> "https://indiaadvocacy.in/insurance/shopkeeper-insurance/"
-    "SHOP_ESTABLISHMENT" -> "https://indiaadvocacy.in/license/shop-establishment/"
+    "SHOP_ESTABLISHMENT", "LabourLicense", "LABOUR_LICENSE" ->
+        "https://indiaadvocacy.in/license/shop-establishment/"
     "PROFESSIONAL_TAX" -> "https://indiaadvocacy.in/taxation/professionaltax/"
-    "POLLUTION_CONTROL" -> "https://indiaadvocacy.in/compliances/pollutioncontrolcertificate/"
+    "POLLUTION_CONTROL", "POLLUTION_NOC", "PollutionControl" ->
+        "https://indiaadvocacy.in/compliances/pollutioncontrolcertificate/"
     "TRADEMARK" -> "https://indiaadvocacy.in/startup/trademark/"
     "PROPERTY_TAX" -> "https://indiaadvocacy.in/taxation/propertytax/"
     "IEC" -> "https://indiaadvocacy.in/compliances/import-exportcode/"
+    // Water testing, pollution control and labour (shop & establishment)
+    // licences share the same public apply pages as the category list.
+    "WaterTesting", "WATER_TESTING", "WATER_TESTING_CERTIFICATE", "WATER" ->
+        "https://indiaadvocacy.in/license/water-testing/"
     "FIRE_SAFETY", "FIRE_NOC", "FireNOC" -> "https://indiaadvocacy.in/insurance/fireinsurance/"
     else -> null
 }
@@ -178,14 +198,57 @@ fun DocumentCard(
     val onCardMuted = colors.textSecondary
     val actionBg = colors.primary.copy(alpha = 0.12f)
     val actionTint = colors.primary
-    val fetchTint = colors.primary
+    val fetchTint = Color(0xFFCD7F32)
     val uploadTint = colors.uploadGreen
+
+    // Touch animation: the card presses down and its shadow drops while the
+    // finger is held, then it springs back with a small bounce.
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed) 0.94f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "cardPress"
+    )
+    val pressShadow by animateDpAsState(
+        targetValue = if (isPressed) 0.dp else 3.dp,
+        label = "cardShadow"
+    )
+
+    // Scroll animation: the card fades in and grows from 96% while it rises
+    // from the bottom edge of the screen.
+    val density = LocalDensity.current
+    val windowHeight = LocalWindowInfo.current.containerSize.height
+    val enterPx = with(density) { 180.dp.toPx() }
+    val risePx = with(density) { 28.dp.toPx() }
+    var scrollFraction by remember { mutableFloatStateOf(1f) }
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = doc.status != "MISSING") { onView() },
+            .onGloballyPositioned { coords ->
+                val bottom = coords.boundsInWindow().bottom
+                scrollFraction = ((windowHeight - bottom) / enterPx).coerceIn(0f, 1f)
+            }
+            .graphicsLayer {
+                // Read here, not in the body, so scrolling only redraws the layer.
+                val reveal = scrollFraction
+                val scale = pressScale * (0.92f + 0.08f * reveal)
+                scaleX = scale
+                scaleY = scale
+                alpha = 0.15f + 0.85f * reveal
+                translationY = risePx * (1f - reveal)
+            }
+            .clickable(
+                enabled = doc.status != "MISSING",
+                interactionSource = interactionSource,
+                indication = LocalIndication.current
+            ) { onView() },
         colors = CardDefaults.cardColors(containerColor = cardBg),
+        elevation = CardDefaults.cardElevation(defaultElevation = pressShadow),
         shape = RoundedCornerShape(12.dp),
         border = BorderStroke(
             1.dp,
@@ -198,16 +261,35 @@ fun DocumentCard(
             }
         )
     ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+        // Light mode: one glass sheen starts at the left border and fades out
+        // at 40% of the card.
+        if (!darkCard) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.horizontalGradient(
+                            colorStops = arrayOf(
+                                0f to BrandDark.copy(alpha = 0.22f),
+                                0.18f to BrandDark.copy(alpha = 0.10f),
+                                0.40f to Color.Transparent,
+                                1f to Color.Transparent
+                            )
+                        )
+                    )
+            )
+        }
         Row(modifier = Modifier.height(IntrinsicSize.Min)) {
-            // Dark mode only: one border bar on the left side.
-            if (darkCard) {
-                Box(
-                    modifier = Modifier
-                        .width(4.dp)
-                        .fillMaxHeight()
-                        .background(PaleGold)
-                )
-            }
+            // One border bar on the left side. Dark mode keeps the dark gold;
+            // light mode uses the bottom navigation bar colour so it shows on
+            // the white card.
+            Box(
+                modifier = Modifier
+                    .width(4.dp)
+                    .fillMaxHeight()
+                    .background(if (darkCard) Color(0xFFB8860B) else BrandDark)
+            )
             Column(modifier = Modifier.weight(1f).padding(14.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -231,7 +313,7 @@ fun DocumentCard(
                                 contentScale = ContentScale.Fit
                             )
                         } else {
-                            Icon(Icons.Default.Description, contentDescription = null, tint = BrandDark, modifier = Modifier.size(22.dp))
+                            Icon(Icons.Default.Description, contentDescription = null, tint = colors.textPrimary, modifier = Modifier.size(22.dp))
                         }
                     }
                     Spacer(modifier = Modifier.width(10.dp))
@@ -285,7 +367,7 @@ fun DocumentCard(
                             }
                             doc.status == "FETCHED" -> AppStrings.get(lang, "FETCHED")
                             doc.status == "UPLOADED" -> AppStrings.get(lang, "UPLOADED")
-                            else -> if (showApply) AppStrings.get(lang, "APPLY") else AppStrings.get(lang, "REQUIRED")
+                            else -> if (showApply) AppStrings.get(lang, "Apply New") else AppStrings.get(lang, "REQUIRED")
                         },
                         fontSize = 12.sp, fontWeight = FontWeight.Bold,
                         color = if (showsApplyRed) Color.White else badgeColor
@@ -376,6 +458,7 @@ fun DocumentCard(
             }
         }
         }
+        }
     }
 
     if (showActions) {
@@ -454,7 +537,10 @@ fun DocumentCard(
                         },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = colors.primary)
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (colors.isDark) colors.primary else BrandDark,
+                            contentColor = if (colors.isDark) colors.textOnPrimary else Color.White
+                        )
                     ) {
                         Text(AppStrings.get(lang, "Continue"), fontWeight = FontWeight.Bold)
                     }

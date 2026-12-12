@@ -22,6 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -437,10 +438,10 @@ fun FetchDocumentDialog(
                             ) {
                                 Icon(Icons.Default.Verified, contentDescription = null, tint = colors.successPanelContent, modifier = Modifier.size(18.dp))
                                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text("GSTIN Verified!", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.successPanelContent)
-                                    gstResponse!!.legalName?.let { Text("Legal Name: $it", fontSize = 12.sp, color = colors.textSecondary) }
-                                    gstResponse!!.tradeName?.let { Text("Trade Name: $it", fontSize = 12.sp, color = colors.textSecondary) }
-                                    gstResponse!!.status?.let { Text("Status: $it", fontSize = 12.sp, color = colors.textSecondary) }
+                                    Text(AppStrings.get(lang, "GSTIN Verified!"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.successPanelContent)
+                                    gstResponse!!.legalName?.let { Text("${AppStrings.get(lang, "Legal Name:")} $it", fontSize = 12.sp, color = colors.textSecondary) }
+                                    gstResponse!!.tradeName?.let { Text("${AppStrings.get(lang, "Trade Name:")} $it", fontSize = 12.sp, color = colors.textSecondary) }
+                                    gstResponse!!.status?.let { Text("${AppStrings.get(lang, "Status:")} $it", fontSize = 12.sp, color = colors.textSecondary) }
                                 }
                             }
                         }
@@ -461,8 +462,8 @@ fun FetchDocumentDialog(
                             ) {
                                 Icon(Icons.Default.Verified, contentDescription = null, tint = colors.successPanelContent, modifier = Modifier.size(18.dp))
                                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text("Udyam Verified!", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.successPanelContent)
-                                    msmeResponse!!.udyamNumber?.let { Text("Udyam No: $it", fontSize = 12.sp, color = colors.textSecondary) }
+                                    Text(AppStrings.get(lang, "Udyam Verified!"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.successPanelContent)
+                                    msmeResponse!!.udyamNumber?.let { Text("${AppStrings.get(lang, "Udyam No:")} $it", fontSize = 12.sp, color = colors.textSecondary) }
                                 }
                             }
                         }
@@ -483,11 +484,11 @@ fun FetchDocumentDialog(
                             ) {
                                 Icon(Icons.Default.Verified, contentDescription = null, tint = colors.successPanelContent, modifier = Modifier.size(18.dp))
                                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text("FSSAI License Verified!", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.successPanelContent)
-                                    fssaiResponse!!.companyName?.let { Text("FBO Name: $it", fontSize = 12.sp, color = colors.textSecondary) }
-                                    fssaiResponse!!.licenseNumber?.let { Text("License No: $it", fontSize = 12.sp, color = colors.textSecondary) }
-                                    fssaiResponse!!.status?.let { Text("Status: $it", fontSize = 12.sp, color = colors.textSecondary) }
-                                    fssaiResponse!!.expiryDate?.let { Text("Valid Till: $it", fontSize = 12.sp, color = colors.textSecondary) }
+                                    Text(AppStrings.get(lang, "FSSAI License Verified!"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.successPanelContent)
+                                    fssaiResponse!!.companyName?.let { Text("${AppStrings.get(lang, "FBO Name:")} $it", fontSize = 12.sp, color = colors.textSecondary) }
+                                    fssaiResponse!!.licenseNumber?.let { Text("${AppStrings.get(lang, "License No:")} $it", fontSize = 12.sp, color = colors.textSecondary) }
+                                    fssaiResponse!!.status?.let { Text("${AppStrings.get(lang, "Status:")} $it", fontSize = 12.sp, color = colors.textSecondary) }
+                                    fssaiResponse!!.expiryDate?.let { Text("${AppStrings.get(lang, "Valid Till:")} $it", fontSize = 12.sp, color = colors.textSecondary) }
                                 }
                             }
                         }
@@ -512,7 +513,7 @@ fun FetchDocumentDialog(
                     if (isMsme) {
                         if (isLoadingCaptcha) {
                             CircularProgressIndicator(modifier = Modifier.size(32.dp), color = colors.primary, strokeWidth = 3.dp)
-                            Text("Loading captcha...", fontSize = 12.sp, color = colors.textSecondary)
+                            Text(AppStrings.get(lang, "Loading captcha..."), fontSize = 12.sp, color = colors.textSecondary)
                         } else if (msmeCaptchaImage != null) {
                             // Captcha image
                             Card(
@@ -525,14 +526,14 @@ fun FetchDocumentDialog(
                                     modifier = Modifier.padding(8.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    Text("Enter the captcha below", fontSize = 12.sp, color = colors.textSecondary)
+                                    Text(AppStrings.get(lang, "Enter the captcha below"), fontSize = 12.sp, color = colors.textSecondary)
                                     Spacer(modifier = Modifier.height(4.dp))
                                     CaptchaImage(base64 = msmeCaptchaImage!!)
                                     Spacer(modifier = Modifier.height(4.dp))
                                     OutlinedTextField(
                                         value = captchaInput,
                                         onValueChange = { captchaInput = it },
-                                        label = { Text("Captcha") },
+                                        label = { Text(AppStrings.get(lang, "Captcha")) },
                                         singleLine = true,
                                         modifier = Modifier.fillMaxWidth(),
                                         colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = colors.primary, unfocusedBorderColor = colors.border),
@@ -553,13 +554,13 @@ fun FetchDocumentDialog(
                                     captchaLoaded = loaded
                                 }
                             }) {
-                                Text("Refresh Captcha", fontSize = 12.sp, color = colors.primary)
+                                Text(AppStrings.get(lang, "Refresh Captcha"), fontSize = 12.sp, color = colors.primary)
                             }
                         } else {
                             // Init failed — offer a retry instead of silently leaving
                             // the section blank with no way forward.
                             Text(
-                                "Couldn't load the CAPTCHA from the Udyam portal.",
+                                AppStrings.get(lang, "Couldn't load the CAPTCHA from the Udyam portal."),
                                 fontSize = 12.sp,
                                 color = colors.error
                             )
@@ -639,7 +640,7 @@ fun FetchDocumentDialog(
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(10.dp),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.background)
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFCD7F32), contentColor = Color.White)
                         ) {
                             Text(
                                 AppStrings.get(lang, "Confirm "),

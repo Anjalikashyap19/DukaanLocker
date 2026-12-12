@@ -50,8 +50,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -64,6 +65,7 @@ import com.iadv.dukaanlocker.ui.components.FieldErrorText
 import com.iadv.dukaanlocker.ui.strings.AppStrings
 import com.iadv.dukaanlocker.ui.strings.LocalAppLanguage
 import com.iadv.dukaanlocker.ui.theme.AppColors
+import com.iadv.dukaanlocker.ui.theme.BrandDark
 import com.iadv.dukaanlocker.ui.theme.LocalAppColors
 
 @Composable
@@ -176,13 +178,20 @@ var isCheckingEmail by remember { mutableStateOf(false) }
     // trims itself down so only the email/password fields and the LOGIN button are shown.
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
+    Box(modifier = Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .appBackground(colors)
             .headerTintFade(colors)
             .navigationBarsPadding()
-            .imePadding(),
+            .imePadding()
+            // Real frosted glass: while the mobile-login popup is open the page
+            // behind it is blurred, so the veil reads as glass, not a flat tint.
+            .blur(
+                radius = if (showMobileLoginDialog) 24.dp else 0.dp,
+                edgeTreatment = BlurredEdgeTreatment.Unbounded
+            ),
     ) {
         Box(
             modifier = Modifier
@@ -464,6 +473,7 @@ var isCheckingEmail by remember { mutableStateOf(false) }
             }
         }
     }
+    } // root Box: blurred page stays under the popup
 
     // Mobile login opens as a Material Design popup dialog.
     AnimatedVisibility(
@@ -475,9 +485,12 @@ var isCheckingEmail by remember { mutableStateOf(false) }
             modifier = Modifier.fillMaxSize().imePadding(),
             contentAlignment = Alignment.Center
         ) {
-            // Backdrop behind the dialog at 90% opacity, in the same faded theme
-            // blue as the sign-in footer's pre-login band instead of plain white.
-            val backdropColor = lerp(colors.background, colors.primary, 0.10f).copy(alpha = 0.55f)
+            // Frosted-glass backdrop: the page behind is blurred by the root
+            // modifier above and covered by a light glass tint, so it shows
+            // through softened instead of being hidden.
+            val backdropColor =
+                if (colors.isDark) Color(0xFF121212).copy(alpha = 0.62f)
+                else Color(0xFFF2F4F6).copy(alpha = 0.62f)
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -669,23 +682,15 @@ fun LoginForm(
         ) {
             Text(
                 text = formMessage.orEmpty(),
-                fontSize = 12.sp,
-                fontWeight = if (colors.isDark) FontWeight.Bold else FontWeight.Medium,
-                color = if (colors.isDark) colors.alertPanelContent else colors.error,
-                maxLines = 3,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                // The warning is red in both themes, with no background strip.
+                color = colors.error,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .weight(1f)
-                    // Dark mode has no red, so the warning gets a #45404F chip
-                    // instead of relying on a hue.
-                    .then(
-                        if (colors.isDark) {
-                            Modifier.background(colors.alertPanel, RoundedCornerShape(6.dp))
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
-                        } else {
-                            Modifier.padding(start = 4.dp)
-                        }
-                    )
+                    .padding(start = 4.dp)
             )
             // The same button keeps its 48.dp height while the registered-account
             // check runs, so switching to the spinner cannot move LOGIN.
@@ -724,10 +729,10 @@ fun LoginForm(
                 .height(56.dp),
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = colors.primary,
-                contentColor = colors.textOnPrimary,
-                disabledContainerColor = colors.primary.copy(alpha = 0.4f),
-                disabledContentColor = colors.textOnPrimary.copy(alpha = 0.6f)
+                containerColor = if (colors.isDark) colors.primary else BrandDark,
+                contentColor = if (colors.isDark) colors.textOnPrimary else Color.White,
+                disabledContainerColor = if (colors.isDark) colors.primary.copy(alpha = 0.4f) else BrandDark.copy(alpha = 0.4f),
+                disabledContentColor = if (colors.isDark) colors.textOnPrimary.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.6f)
             )
         ) {
             if (isChecking) {

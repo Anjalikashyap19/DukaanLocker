@@ -271,7 +271,8 @@ private fun ManagerBusinessDetailView(
                 CircularBackButton(onClick = onBack)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(business.name, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
-                    Text("${AppStrings.get(lang, business.category)} • ${business.scale}", fontSize = 12.sp, color = colors.textSecondary)
+                    // Category in normal lower case, never in caps.
+                    Text("${AppStrings.get(lang, business.category).lowercase()} • ${business.scale}", fontSize = 12.sp, color = colors.textSecondary)
                 }
                 Text("$secured/$total", fontSize = 14.sp, fontWeight = FontWeight.Bold,
                         color = if (secured == total) colors.success else colors.accent)
