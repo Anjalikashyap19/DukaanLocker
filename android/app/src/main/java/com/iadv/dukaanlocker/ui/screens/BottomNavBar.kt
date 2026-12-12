@@ -75,7 +75,7 @@ fun BottomNavBar(
     val unselectedTextColor =
         if (isDark) colors.textSecondary.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.62f)
     // Glow behind the bar: gold in both themes.
-    val glowColor = if (isDark) PaleGold else GoldLight
+    val glowColor = if (isDark) PaleGold else colors.primary
 
     val items = buildList {
         add(BottomNavItem.Home)

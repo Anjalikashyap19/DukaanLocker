@@ -14,7 +14,12 @@ import androidx.compose.ui.graphics.Color
 
 // ── Gold accent ──
 val GoldDark = Color(0xFFF5C542)  // dark mode accent, 9.4:1 on #0F0F0F
-val GoldLight = Color(0xFFE6B32A) // light mode accent, deeper so it holds up on white
+val GoldLight = Color(0xFFE6B32A) // gold accent kept for MainScreen (light mode)
+
+// ── Blue accent (light mode) ──
+// Replaces gold in light mode everywhere except MainScreen.
+val BlueLight = Color(0xFF2563EB)  // light mode primary, holds up on white
+val OnBlue = Color(0xFFFFFFFF)     // text/icons on the blue accent
 val OnGold = Color(0xFF1A1A1A)    // text and icons on the gold accent
 
 // Kept name: the dark theme uses gold only, so PaleGold is the dark accent.
@@ -41,7 +46,7 @@ val TextOnBrand = Color(0xFFFFFFFF)
 // ── Light borders ──
 val BorderLight = Color(0xFFE5E7EB)
 val DividerLight = BorderLight
-val BorderFocused = GoldLight
+val BorderFocused = TextPrimaryLight
 
 // Ink used for structural marks (fallback document icon, old navy spots).
 val BrandDark = TextPrimaryLight

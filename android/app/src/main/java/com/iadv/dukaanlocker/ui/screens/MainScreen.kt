@@ -121,11 +121,14 @@ fun MainScreen(
     val categories = remember { BusinessCategories.featured }
 
     val isDark = colors.isDark
+    // MainScreen keeps the gold brand colour in both themes, even though the
+    // rest of the app uses blue in light mode.
+    val goldPrimary = if (isDark) colors.primary else GoldLight
     // Dark mode keeps the top bar on the grey-purple card surface instead of a
     // solid blue band, so the landing page matches the rest of the app.
-    val navColor = if (isDark) colors.cardBg else colors.primary
+    val navColor = if (isDark) colors.cardBg else goldPrimary
     val navContent = if (isDark) colors.textPrimary else colors.textPrimary
-    val navChipBg = if (isDark) colors.primary.copy(alpha = 0.18f) else colors.textOnPrimary.copy(alpha = 0.15f)
+    val navChipBg = if (isDark) goldPrimary.copy(alpha = 0.18f) else colors.textOnPrimary.copy(alpha = 0.15f)
 
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val categoryChunk = if (isLandscape) 3 else 2
@@ -231,7 +234,7 @@ fun MainScreen(
                                                     Icons.Default.Check,
                                                     contentDescription = null,
                                                     modifier = Modifier.size(16.dp),
-                                                    tint = colors.primary
+                                                    tint = goldPrimary
                                                 )
                                             }
                                         }
@@ -273,7 +276,7 @@ fun MainScreen(
                 text = AppStrings.get(lang, "Categories"),
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
-                color = colors.primary,
+                color = if (isDark) colors.primary else BrandDark,
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -317,7 +320,7 @@ fun MainScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(colors.primary.copy(alpha = 0.10f))
+                .background((if (isDark) colors.primary else BrandDark).copy(alpha = 0.10f))
                 .padding(horizontal = 20.dp, vertical = if (isLandscape) 8.dp else 16.dp)
                 .navigationBarsPadding(),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -329,7 +332,7 @@ fun MainScreen(
                     .height(if (isLandscape) 46.dp else 54.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isDark) colors.primary else BrandDark,
+                    containerColor = if (isDark) goldPrimary else BrandDark,
                     contentColor = if (isDark) colors.textOnPrimary else Color.White
                 ),
                 elevation = ButtonDefaults.buttonElevation(
@@ -463,7 +466,7 @@ private fun FeatureSlider(lang: String) {
     }
 }
 
-private fun colorsActive(colors: AppColors): Color = colors.primary
+private fun colorsActive(colors: AppColors): Color = if (colors.isDark) colors.primary else GoldLight
 
 // ── Documents carousel (circular) ──
 @Composable
@@ -473,7 +476,7 @@ private fun DocumentsCarousel(lang: String, colors: AppColors) {
             text = AppStrings.get(lang, "Documents You Can Store"),
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
-            color = colors.primary,
+            color = if (colors.isDark) colors.primary else BrandDark,
             modifier = Modifier.fillMaxWidth()
         )
 

@@ -86,7 +86,7 @@ val DarkAppColors = AppColors(
 val LightAppColors = AppColors(
     background = BgLight,
     cardBg = SurfaceLight,
-    primary = GoldLight,
+    primary = BrandDark,
     accent = BrandAction,
     textSecondary = TextSecondaryLight,
     border = BorderLight,
@@ -95,7 +95,7 @@ val LightAppColors = AppColors(
     uploadGreen = ForestGreen,
     warning = WarningColor,
     textPrimary = TextPrimaryLight,
-    textOnPrimary = OnGold,
+    textOnPrimary = OnBlue,
     error = ErrorColor,
 )
 
