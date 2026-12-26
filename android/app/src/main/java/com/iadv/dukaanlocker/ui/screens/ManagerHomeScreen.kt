@@ -1,5 +1,12 @@
 package com.iadv.dukaanlocker.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -34,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.iadv.dukaanlocker.AppViewModel
@@ -124,7 +132,24 @@ fun ManagerHomeScreen(
                 }
             }
         } else {
-            // Header
+            AnimatedContent(
+                targetState = selectedBusinessId,
+                transitionSpec = {
+                    if (targetState != null) {
+                        // Forward: list -> detail, detail slides in from right
+                        (slideInHorizontally(animationSpec = tween(320)) { it } + fadeIn(animationSpec = tween(320))) togetherWith
+                            (slideOutHorizontally(animationSpec = tween(320)) { -it / 4 } + fadeOut(animationSpec = tween(320)))
+                    } else {
+                        // Back: detail -> list, list slides in from left
+                        (slideInHorizontally(animationSpec = tween(320)) { -it } + fadeIn(animationSpec = tween(320))) togetherWith
+                            (slideOutHorizontally(animationSpec = tween(320)) { it / 4 } + fadeOut(animationSpec = tween(320)))
+                    }
+                },
+                label = "managerBusinessTransition"
+            ) { selectedId ->
+            if (selectedId == null) {
+            Column(modifier = Modifier.fillMaxSize()) {
+            // Header (only on the assigned businesses list)
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = colors.headerBar,
@@ -153,7 +178,6 @@ fun ManagerHomeScreen(
                             "${assignedBusinesses.size} ${if (assignedBusinesses.size == 1) AppStrings.get(lang, "Business") else AppStrings.get(lang, "Businesses")} • ${AppStrings.get(lang, "Manager")}",
                             fontSize = 12.sp, color = colors.textSecondary
                         )
-                        Text("${AppStrings.get(lang, "Code:")} ${managerAccess.code}", fontSize = 12.sp, color = colors.primary)
                     }
                 }
                 IconButton(onClick = { showLogoutDialog = true }) {
@@ -162,7 +186,6 @@ fun ManagerHomeScreen(
             }
         }
 
-        if (selectedBusinessId == null) {
             // Assigned Businesses List
             if (assignedBusinesses.isEmpty()) {
                 EmptyStateView(
@@ -220,9 +243,10 @@ fun ManagerHomeScreen(
                     }
                 }
             }
-        } else {
+            }
+            } else {
             // Selected business detail with documents
-            val business = assignedBusinesses.find { it.id == selectedBusinessId }
+            val business = assignedBusinesses.find { it.id == selectedId }
             if (business != null) {
                 val bizDocs = documents.filter { it.businessId == business.id }
                 ManagerBusinessDetailView(
@@ -237,7 +261,8 @@ fun ManagerHomeScreen(
                     onApplyNew = onApplyNew
                 )
             }
-        }
+            }
+            }
         }
     }
 }
@@ -265,17 +290,28 @@ private fun ManagerBusinessDetailView(
             Row(
                 modifier = Modifier
                     .fillMaxWidth().heightIn(min = 68.dp)
-                    .padding(horizontal = 8.dp),
+                    .padding(start = 8.dp, end = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 CircularBackButton(onClick = onBack)
+                Spacer(modifier = Modifier.width(8.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(business.name, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
+                    Text(
+                        business.name,
+                        fontSize = 20.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
                     // Category in normal lower case, never in caps.
-                    Text("${AppStrings.get(lang, business.category).lowercase()} • ${business.scale}", fontSize = 12.sp, color = colors.textSecondary)
+                    Text(
+                        "${AppStrings.get(lang, business.category).lowercase()} • ${business.scale}",
+                        fontSize = 12.sp, color = colors.textSecondary,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
                 }
+                Spacer(modifier = Modifier.width(8.dp))
                 Text("$secured/$total", fontSize = 14.sp, fontWeight = FontWeight.Bold,
-                        color = if (secured == total) colors.success else colors.accent)
+                        color = if (secured == total) colors.success else colors.accent,
+                        maxLines = 1)
             }
         }
 

@@ -378,24 +378,30 @@ fun DocumentCard(
             Spacer(modifier = Modifier.height(10.dp))
 
             if (doc.status == "MISSING") {
+                // Fire Safety, Shop Insurance and Water Testing cannot be
+                // fetched. These show only a smaller, centered Upload button.
+                val t = doc.type.uppercase()
+                val hideFetch = t.contains("FIRE") || t.contains("INSURANCE") || t.contains("WATER")
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = if (hideFetch) Arrangement.Center else Arrangement.spacedBy(8.dp)
                 ) {
-                    Button(
-                        onClick = onFetch,
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = fetchTint.copy(alpha = 0.1f),
-                            contentColor = fetchTint
-                        ),
-                        border = BorderStroke(1.dp, fetchTint.copy(alpha = 0.5f)),
-                        shape = RoundedCornerShape(8.dp),
-                        contentPadding = PaddingValues(vertical = 6.dp)
-                    ) {
-                        Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(14.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(AppStrings.get(lang, "Auto-Fetch"), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    if (!hideFetch) {
+                        Button(
+                            onClick = onFetch,
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = fetchTint.copy(alpha = 0.1f),
+                                contentColor = fetchTint
+                            ),
+                            border = BorderStroke(1.dp, fetchTint.copy(alpha = 0.5f)),
+                            shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(vertical = 6.dp)
+                        ) {
+                            Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(14.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(AppStrings.get(lang, "Auto-Fetch"), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
 
                     // Upload is the "add a file yourself" path. It uses the deeper
@@ -403,7 +409,7 @@ fun DocumentCard(
                     // staying distinct from the teal used for uploaded documents.
                     Button(
                         onClick = onUpload,
-                        modifier = Modifier.weight(1f),
+                        modifier = if (hideFetch) Modifier.fillMaxWidth(0.9f) else Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = uploadTint.copy(alpha = 0.1f),
                             contentColor = uploadTint
@@ -431,7 +437,7 @@ fun DocumentCard(
                             Text("${AppStrings.get(lang, "Exp:")} ${formatExpiryBodyDate(doc.expiryDate)}", fontSize = 12.sp, color = onCardMuted)
                         }
                         if (doc.status == "UPLOADED" && !doc.fileUrl.isNullOrBlank()) {
-                            Text(AppStrings.get(lang, "✓ Certificate uploaded"), fontSize = 12.sp, color = colors.success, fontWeight = FontWeight.Medium)
+                            Text(AppStrings.get(lang, "✓ Certificate uploaded"), fontSize = 12.sp, color = colors.vineGreen, fontWeight = FontWeight.Medium)
                         }
                     }
 
@@ -607,7 +613,7 @@ private fun DocumentActionsSheet(
                 icon = Icons.Default.CloudUpload,
                 title = AppStrings.get(lang, "Re-upload Document"),
                 description = AppStrings.get(lang, "Upload an updated document file."),
-                tint = colors.uploadGreen,
+                tint = colors.vineGreen,
                 colors = colors,
                 onClick = onReupload
             )

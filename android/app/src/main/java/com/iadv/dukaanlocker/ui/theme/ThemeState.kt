@@ -21,6 +21,8 @@ data class AppColors(
     // Deeper green reserved for the Upload action, so it stays distinct from
     // the teal `success` used to mark documents that are already uploaded.
     val uploadGreen: Color,
+    // Wine (bottle) green used by the uploaded mark and the Re-upload action.
+    val vineGreen: Color,
     val warning: Color,
     val textPrimary: Color,
     val textOnPrimary: Color,
@@ -70,12 +72,15 @@ val DarkAppColors = AppColors(
     background = BgDark,
     cardBg = SurfaceDark,
     primary = GoldDark,
-    accent = TextSecondaryDark,
+    // Keep the blue View icon and the green Upload/uploaded marks visible in
+    // dark mode with lighter shades that read well on the dark surface.
+    accent = Color(0xFF60A5FA),
     textSecondary = TextSecondaryDark,
     border = BorderDark,
     secondary = TextSecondaryDark,
-    success = TextSecondaryDark,
+    success = Color(0xFF34D399),
     uploadGreen = TextPrimaryDark,
+    vineGreen = Color(0xFF3E9B6B),
     warning = MutedDark,
     textPrimary = TextPrimaryDark,
     textOnPrimary = OnGold,
@@ -93,6 +98,7 @@ val LightAppColors = AppColors(
     secondary = TextPrimaryLight,
     success = SuccessColor,
     uploadGreen = ForestGreen,
+    vineGreen = ForestGreen,
     warning = WarningColor,
     textPrimary = TextPrimaryLight,
     textOnPrimary = OnBlue,
