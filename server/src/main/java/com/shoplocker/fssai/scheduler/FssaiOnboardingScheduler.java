@@ -3,6 +3,7 @@ package com.shoplocker.fssai.scheduler;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.shoplocker.fssai.service.FssaiOnboardingService;
+import com.shoplocker.fssai.service.FssaiOnboardingService.ProcessOutcome;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,6 +20,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -72,7 +74,7 @@ public class FssaiOnboardingScheduler {
         try {
             List<String> names = onboardingService.requeueAllFailedJobs();
             for (String fileName : names) {
-                onboardingService.process(fileName);
+                confirmIfNeeded(fileName, onboardingService.process(fileName));
             }
             log.info("FSSAI onboarding backfill: {} failed job(s) re-queued", names.size());
         } catch (Exception e) {
@@ -106,8 +108,12 @@ public class FssaiOnboardingScheduler {
                     log.info("FSSAI onboarding cap ({}) reached; remaining files wait for the next poll", maxPerRun);
                     break;
                 }
-                onboardingService.process(fileName);
+                if (onboardingService.isTerminal(fileName)) {
+                    continue;
+                }
+                ProcessOutcome outcome = onboardingService.process(fileName);
                 processed++;
+                confirmIfNeeded(fileName, outcome);
             }
             log.info("FSSAI onboarding poll: {} file(s) handled", processed);
         } catch (InterruptedException e) {
@@ -118,23 +124,58 @@ public class FssaiOnboardingScheduler {
         }
     }
 
-    /** End-of-day reconciliation: full feed, no per-run cap, plus today's failed jobs. */
+    /** End-of-day reconciliation: only files in today's feed response are retried
+     *  (failed and skipped-no-mobile jobs from older days are left untouched). */
     public void endOfDaySweep() {
         if (!enabled) {
             return;
         }
         try {
-            Set<String> names = new LinkedHashSet<>(onboardingService.requeueFailedJobsForToday());
-            names.addAll(fetchPdfNames());
+            Set<String> feedNames = new LinkedHashSet<>(fetchPdfNames());
+            Set<String> names = new LinkedHashSet<>(
+                    onboardingService.requeueFailedJobs(feedNames));
+            names.addAll(onboardingService.requeueSkippedNoMobileJobs(feedNames));
+            names.addAll(feedNames);
             for (String fileName : names) {
-                onboardingService.process(fileName);
+                confirmIfNeeded(fileName, onboardingService.process(fileName));
             }
-            log.info("FSSAI onboarding end-of-day sweep: {} file(s) checked", names.size());
+            log.info("FSSAI onboarding end-of-day sweep: {} file(s) checked from today's feed",
+                    names.size());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             log.warn("FSSAI onboarding end-of-day sweep interrupted");
         } catch (Exception e) {
             log.warn("FSSAI onboarding end-of-day sweep failed: {}", e.getMessage());
+        }
+    }
+
+    /** Ask the feed to mark one file as seen. The backend calls this only after
+     *  it has created the account or decided the file must be skipped. */
+    void confirmFile(String fileName) throws IOException, InterruptedException {
+        String body = objectMapper.writeValueAsString(Map.of("confirm", List.of(fileName)));
+        HttpRequest request = HttpRequest.newBuilder(URI.create(feedUrl))
+                .timeout(Duration.ofSeconds(30))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body))
+                .build();
+        HttpResponse<String> response = httpClient.send(request,
+                HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() < 200 || response.statusCode() >= 300) {
+            log.warn("FSSAI feed confirm for {} returned HTTP {}", fileName, response.statusCode());
+        }
+    }
+
+    private void confirmIfNeeded(String fileName, ProcessOutcome outcome) {
+        if (outcome == null || !outcome.confirm()) {
+            return;
+        }
+        try {
+            confirmFile(fileName);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.warn("FSSAI feed confirm for {} interrupted", fileName);
+        } catch (Exception e) {
+            log.warn("FSSAI feed confirm for {} failed: {}", fileName, e.getMessage());
         }
     }
 
@@ -175,6 +216,10 @@ public class FssaiOnboardingScheduler {
             return root;
         }
         JsonNode files = root.path("new_files");
+        if (files.isArray()) {
+            return files;
+        }
+        files = root.path("files");
         return files.isArray() ? files : null;
     }
 

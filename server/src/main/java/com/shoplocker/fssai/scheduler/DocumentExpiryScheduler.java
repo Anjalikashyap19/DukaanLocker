@@ -121,7 +121,7 @@ public class DocumentExpiryScheduler {
         Shop shop = doc.getShop();
         Long ownerId = shop.getOwner().getId();
         String docName = NotificationCopy.formatDocumentName(doc.getDocumentType());
-        String shopName = shop.getShopName();
+        String shopName = NotificationCopy.shopLabel(shop);
         String expiryDateStr = doc.getExpiryDate().toLocalDate().format(EXPIRY_FORMAT);
         int variant = NotificationCopy.variant(doc.getId(), today, Integer.MAX_VALUE);
 

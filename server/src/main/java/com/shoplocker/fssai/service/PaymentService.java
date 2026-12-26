@@ -9,6 +9,7 @@ import com.shoplocker.fssai.repository.PaymentTransactionRepository;
 import com.shoplocker.fssai.repository.RenewalOrderRepository;
 import com.shoplocker.fssai.repository.ShopRepository;
 import com.shoplocker.fssai.repository.UserRepository;
+import com.shoplocker.fssai.scheduler.NotificationCopy;
 import com.shoplocker.fssai.util.DlIds;
 import lombok.extern.slf4j.Slf4j;
 import java.util.ArrayList;
@@ -687,7 +688,7 @@ public class PaymentService {
                 "Payment received — renewal in progress",
                 String.format("Your %s renewal payment for %s (₹%s) is confirmed. " +
                                 "The certificate will be uploaded to your Dukaan Locker within 24 hours.",
-                        docName, tx.getShop().getShopName(), tx.getTotalAmount()),
+                        docName, NotificationCopy.shopLabel(tx.getShop()), tx.getTotalAmount()),
                 "RENEWAL_REQUESTED",
                 tx.getShop().getId(),
                 Map.of(
@@ -740,7 +741,7 @@ public class PaymentService {
                 "Payment received — FSSAI annual return filing",
                 String.format("We received ₹%s for the %s annual return of %s. " +
                                 "Our team will file it and update you here.",
-                        tx.getTotalAmount(), financialYear, tx.getShop().getShopName()),
+                        tx.getTotalAmount(), financialYear, NotificationCopy.shopLabel(tx.getShop())),
                 "RENEWAL_REQUESTED",
                 tx.getShop().getId(),
                 Map.of(

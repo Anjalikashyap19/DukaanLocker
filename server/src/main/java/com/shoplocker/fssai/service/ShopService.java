@@ -1,6 +1,5 @@
 package com.shoplocker.fssai.service;
 
-import java.text.Normalizer;
 import java.util.Comparator;
 import java.util.List;
 
@@ -60,105 +59,6 @@ public class ShopService {
         }
     }
 
-    /**
-     * Rejects a shop whose name already exists for the same owner. Scoped per
-     * owner (user id) so different accounts may use the same business name;
-     * the owner name is implied by the account and is not part of the key.
-     *
-     * <p>The branch is deliberately NOT part of the key — it is a display
-     * label, not an identity. Requiring a different branch name to add a
-     * "new" business was the hole that let identical shops through, because
-     * the Android form auto-fills branch from a map suggestion and two
-     * attempts easily disagree. {@code excludeShopId} lets a shop keep its
-     * own name on edit.
-     *
-     * <p>Names are compared after {@link #normalize(String)}: Unicode NFD,
-     * diacritics stripped, punctuation folded to spaces, whitespace
-     * collapsed, lowercased. So "Caf\u00e9-X" and "Cafe X" collide.
-     *
-     * <p>A match is exact equality <b>or</b> a token subset in either direction,
-     * so the shorter of two names cannot be used to sneak a second copy past the
-     * check: "Sehgal" collides with "Sehgal Automobiles" and vice versa, while
-     * "Anjali General Store" and "Anjali Electronics" still do not (neither
-     * word set contains the other). See {@link #isSameBusinessName}.
-     *
-     * <p>App-level check only — deliberately no DB unique constraint, so
-     * pre-existing duplicates in the database are left untouched.
-     *
-     * @param branchName unused: a branch is only a label, never a second business
-     */
-    public void assertNoDuplicateShop(Long ownerId, String shopName, String branchName, Long excludeShopId) {
-        String wanted = normalize(shopName);
-        if (wanted.isEmpty()) {
-            return;
-        }
-        for (Shop existing : shopRepository.findByOwnerId(ownerId)) {
-            if (excludeShopId != null && excludeShopId.equals(existing.getId())) {
-                continue;
-            }
-            if (isSameBusinessName(shopName, existing.getShopName())) {
-                String display = existing.getShopName() == null ? "" : existing.getShopName().trim();
-                throw new FssaiException(
-                        "A business named '" + display + "' already exists for your account",
-                        FailureCode.DUPLICATE_SHOP);
-            }
-        }
-    }
-
-    /**
-     * True when two business names denote the same business: equal word sets,
-     * or one word set contained in the other.
-     *
-     * <p>Both inputs are folded through {@link #normalize} first, so casing,
-     * accents, punctuation and stray whitespace are already gone by the time
-     * words are compared. A name that folds to nothing is treated as absent
-     * rather than as "matches everything".
-     *
-     * <p>No token filtering is applied on purpose: a one-letter difference in
-     * stop-word handling would reopen the exact hole this exists to close.
-     * The cost is that "Sehgal Automobiles Spare Parts" is rejected against
-     * "Sehgal Automobiles", which is the intended reading of "one account, one
-     * business per name".
-     */
-    static boolean isSameBusinessName(String left, String right) {
-        List<String> leftTokens = tokens(normalize(left));
-        List<String> rightTokens = tokens(normalize(right));
-        if (leftTokens.isEmpty() || rightTokens.isEmpty()) {
-            return false;
-        }
-        return leftTokens.equals(rightTokens)
-                || leftTokens.containsAll(rightTokens)
-                || rightTokens.containsAll(leftTokens);
-    }
-
-    /**
-     * Splits an already-{@link #normalize normalized} name into its words.
-     * Returns an empty list for null/blank input.
-     */
-    private static List<String> tokens(String folded) {
-        if (folded == null || folded.isEmpty()) {
-            return List.of();
-        }
-        return List.of(folded.split(" "));
-    }
-
-    /**
-     * Folds a business name to a comparable form: decompose Unicode (NFD),
-     * drop combining marks (accents), replace every non-alphanumeric run
-     * with a single space, collapse whitespace, lowercase, trim. Never
-     * returns null; a name that folds to nothing is treated as absent by
-     * {@link #assertNoDuplicateShop}.
-     */
-    static String normalize(String value) {
-        if (value == null || value.isBlank()) {
-            return "";
-        }
-        String decomposed = Normalizer.normalize(value, Normalizer.Form.NFD);
-        String noMarks = decomposed.replaceAll("\\p{M}+", "");
-        String folded = noMarks.replaceAll("[^\\p{L}\\p{N}]+", " ");
-        return folded.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
-    }
-
     @Transactional
     public ShopResponse updateShop(Long id, UpdateShopRequest request) {
 
@@ -199,10 +99,6 @@ public class ShopService {
             shop.setPincode(request.getPincode());
         }
 
-        // Same rule as create: a rename must not collide with another shop of
-        // the same owner (the shop being edited is excluded from the check).
-        assertNoDuplicateShop(shop.getOwner().getId(), shop.getShopName(), shop.getBranchName(), id);
-
         Shop updated = shopRepository.save(shop);
 
         return toShopResponse(updated);
@@ -220,8 +116,6 @@ public class ShopService {
         }
 
         BusinessScale scale = parseScale(request.getScale());
-
-        assertNoDuplicateShop(owner.getId(), request.getShopName(), request.getBranchName(), null);
 
         Shop shop = new Shop();
         shop.setShopName(request.getShopName());

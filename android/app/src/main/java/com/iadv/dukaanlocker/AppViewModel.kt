@@ -1551,80 +1551,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /**
-     * Normalized duplicate key mirroring the server rule (ShopService.assertNoDuplicateShop):
-     * the shop NAME only — branch is a display label, not an identity. Folds the
-     * name the same way the server does (strip accents, punctuation -> space,
-     * collapse whitespace, lowercase) so the instant pre-check agrees with the
-     * 409 the server would send anyway.
-     */
-    private fun shopDuplicateKey(name: String?): String {
-        if (name.isNullOrBlank()) return ""
-        return java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFD)
-            .replace(Regex("\\p{M}+"), "")
-            .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
-            .trim()
-            .lowercase()
-            .replace(Regex("\\s+"), " ")
-    }
-
-    /** Words of an already-folded name; mirrors ShopService.tokens(). */
-    private fun shopDuplicateTokens(name: String?): List<String> {
-        val folded = shopDuplicateKey(name)
-        return if (folded.isEmpty()) emptyList() else folded.split(" ")
-    }
-
-    /**
-     * Mirrors ShopService.isSameBusinessName(): the two names are the same
-     * business when their word sets are equal, or when one set is contained in
-     * the other. So "Sehgal" collides with "Sehgal Automobiles" in either
-     * direction — which is exactly the hole the exact-match check left open —
-     * while "Anjali General Store" and "Anjali Electronics" still do not, since
-     * neither word set contains the other. A name that folds to nothing never
-     * matches anything.
-     */
-    private fun isSameBusinessName(left: String?, right: String?): Boolean {
-        val leftTokens = shopDuplicateTokens(left)
-        val rightTokens = shopDuplicateTokens(right)
-        if (leftTokens.isEmpty() || rightTokens.isEmpty()) return false
-        return leftTokens == rightTokens ||
-            leftTokens.containsAll(rightTokens) ||
-            rightTokens.containsAll(leftTokens)
-    }
-
-    /**
-     * Returns the display name of the shop that already claims [name], or null
-     * when the name is free. Used both to decide "duplicate" and to tell the
-     * user *which* existing business they collided with — a subset match such as
-     * "Sehgal" against "Sehgal Automobiles" reads as a mistake otherwise.
-     */
-    private fun findDuplicateShopName(name: String?, excludeShopId: Long? = null): String? {
-        if (shopDuplicateKey(name).isEmpty()) return null
-        return _uiState.value.shops
-            .firstOrNull { it.id != excludeShopId && isSameBusinessName(name, it.shopName) }
-            ?.shopName
-            ?.trim()
-            ?.takeIf { it.isNotEmpty() }
-    }
-
-    private fun duplicateShopToast(name: String?, excludeShopId: Long? = null): String? {
-        val clash = findDuplicateShopName(name, excludeShopId) ?: return null
-        return "A business named \"$clash\" already exists"
-    }
-
     fun createShop(biz: BusinessProfile, pendingManagerId: String?, onDone: () -> Unit) {
         viewModelScope.launch {
             // Flip isLoading first: the AddBusiness Save latch is released when
             // isLoading drops, so every exit path below must clear it too.
             updateState { it.copy(isLoading = true) }
-            // Instant pre-check against the shops already in memory so the user
-            // gets feedback without a server round-trip (server re-checks anyway).
-            duplicateShopToast(biz.name)?.let { toast ->
-                showToast(toast, ToastType.ERROR)
-                updateState { it.copy(isLoading = false) }
-                onDone()
-                return@launch
-            }
             try {
                 val response = api.createShop(CreateShopRequest(
                     shopName = biz.name, ownerName = biz.ownerName,
@@ -1682,15 +1613,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updateShop(shopId: Long, biz: BusinessProfile, pendingManagerId: String?, onDone: () -> Unit) {
         viewModelScope.launch {
-            // Same ordering as createShop: latch the loader before the pre-check
-            // so every return path clears it.
+            // Same ordering as createShop: latch the loader first so every
+            // return path below clears it.
             updateState { it.copy(isLoading = true) }
-            duplicateShopToast(biz.name, excludeShopId = shopId)?.let { toast ->
-                showToast(toast, ToastType.ERROR)
-                updateState { it.copy(isLoading = false) }
-                onDone()
-                return@launch
-            }
             try {
                 val response = api.updateShop(shopId, UpdateShopRequest(
                     // shopName intentionally omitted: the business name is immutable

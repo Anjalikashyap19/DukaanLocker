@@ -13,6 +13,7 @@ import com.shoplocker.fssai.repository.DocumentRepository;
 import com.shoplocker.fssai.repository.RenewalOrderRepository;
 import com.shoplocker.fssai.repository.ShopRepository;
 import com.shoplocker.fssai.repository.UserRepository;
+import com.shoplocker.fssai.scheduler.NotificationCopy;
 import com.shoplocker.fssai.util.DlIds;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -96,7 +97,7 @@ public class RenewalOrderService {
                 user.getId(),
                 "Renewal request received",
                 String.format("We've got it! Your %s renewal for %s is in progress - it will be uploaded to your Dukaan Locker within 24 hours.",
-                        docName, shop.getShopName()),
+                        docName, NotificationCopy.shopLabel(shop)),
                 "RENEWAL_REQUESTED",
                 shopId,
                 Map.of("shopId", String.valueOf(shopId),
@@ -150,7 +151,7 @@ public class RenewalOrderService {
                     order.getUser().getId(),
                     docName + " uploaded",
                     String.format("Your renewed %s for %s is now in your Dukaan Locker. Open your locker to view it.",
-                            docName, order.getShop().getShopName()),
+                            docName, NotificationCopy.shopLabel(order.getShop())),
                     "RENEWAL_COMPLETED",
                     order.getShop().getId(),
                     Map.of("shopId", String.valueOf(order.getShop().getId()),

@@ -66,7 +66,7 @@ public class FssaAnnualReturnScheduler {
             int daysLeft = (int) ChronoUnit.DAYS.between(today, filingDeadline) + 1;
             String title = "FSSAI Annual Return Filing Reminder";
             String body = String.format("Your FSSAI manufacturing licence annual return for %s is due in %d days. Filing window closes on 31st May.",
-                    shop.getShopName(), daysLeft);
+                    NotificationCopy.shopLabel(shop), daysLeft);
 
             return notificationService.sendPushAndCreateNotification(
                     ownerId, title, body, TYPE_REMINDER, shop.getId(),
@@ -84,7 +84,7 @@ public class FssaAnnualReturnScheduler {
 
             String title = "FSSAI Annual Return - Fine Started";
             String body = String.format("FSSAI annual return for the manufacturing licence of %s is %d day(s) overdue. Fine: ₹%d/day = ₹%d + Service charge ₹2,000 = Total ₹%d.",
-                    shop.getShopName(), overdueDays, FINE_PER_DAY, fine, totalPayable);
+                    NotificationCopy.shopLabel(shop), overdueDays, FINE_PER_DAY, fine, totalPayable);
 
             return notificationService.sendPushAndCreateNotification(
                     ownerId, title, body, TYPE_FINE, shop.getId(),

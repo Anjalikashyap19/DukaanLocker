@@ -108,8 +108,20 @@ public class Document {
     public String getContentHash() { return contentHash; }
     public void setContentHash(String contentHash) { this.contentHash = contentHash; }
 
+    /** Maximum length of documents.kind_of_business (VARCHAR(100)). */
+    public static final int KIND_OF_BUSINESS_MAX_LENGTH = 100;
+
     public String getKindOfBusiness() { return kindOfBusiness; }
-    public void setKindOfBusiness(String kindOfBusiness) { this.kindOfBusiness = kindOfBusiness; }
+    public void setKindOfBusiness(String kindOfBusiness) {
+        if (kindOfBusiness == null) {
+            this.kindOfBusiness = null;
+            return;
+        }
+        String value = kindOfBusiness.trim();
+        this.kindOfBusiness = value.length() > KIND_OF_BUSINESS_MAX_LENGTH
+                ? value.substring(0, KIND_OF_BUSINESS_MAX_LENGTH).trim()
+                : value;
+    }
 
     public LocalDateTime getIssueDate() { return issueDate; }
     public void setIssueDate(LocalDateTime issueDate) { this.issueDate = issueDate; }

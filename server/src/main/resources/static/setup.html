@@ -13,9 +13,20 @@
     button{width:100%;margin-top:16px;padding:12px;border:0;border-radius:8px;background:#1b3a6b;color:#fff;font-weight:700;font-size:14px;cursor:pointer}
     button.secondary{background:#eef2f7;color:#1b3a6b;border:1px solid #cbd5e1}
     button:disabled{opacity:.6;cursor:not-allowed}
+    input:disabled{background:#f1f5f9;color:#475569;cursor:not-allowed}
     .msg{margin-top:12px;font-size:14px}.err{color:#b91c1c}.ok{color:#166534}
     .row{display:flex;gap:8px}.row button{width:auto;flex:1}
     .muted{font-size:13px;color:#6b7280;margin-top:8px}
+    .link-btn{display:inline-block;width:auto;margin:0;padding:0;border:0;border-radius:0;background:none;color:#1b3a6b;font-size:13px;font-weight:600;text-decoration:underline;cursor:pointer}
+    .link-btn:hover{color:#12294d}
+    .rules{margin:8px 0 0;padding-left:18px;font-size:12px;color:#6b7280}
+    .rules li{margin:3px 0}
+    .rules li.valid{color:#166534}
+    .rules li.invalid{color:#b91c1c}
+    .ok-text{color:#166534}.err-text{color:#b91c1c}
+    .play-btn{display:inline-flex;align-items:center;gap:10px;margin-top:16px;padding:12px 16px;background:#1b3a6b;color:#fff;border-radius:10px;text-decoration:none;font-weight:700}
+    .play-btn img{width:28px;height:28px;border-radius:6px;background:#fff}
+    .play-wrap{margin-top:18px}
   </style>
 </head>
 <body>
@@ -23,28 +34,46 @@
     <h1>DukaanLocker</h1>
     <p id="subtitle">Complete your account setup.</p>
     <div id="status" class="msg"></div>
+    <div id="playStore" class="play-wrap" style="display:none">
+      <p style="margin:0 0 8px;color:#4b5563">Download the DukaanLocker app to log in and view your documents.</p>
+      <a class="play-btn" href="https://play.google.com/store/apps/details?id=com.iadv.dukaanlocker" target="_blank" rel="noopener">
+        <img src="https://play-lh.googleusercontent.com/OuWTMvwsAicY11s_PFauoOl-rdEZIleuHVXwSTnzl6UN-RY4iJSAq8xH0vdAtSXbtA=w240-h480-rw" alt="DukaanLocker" onerror="this.style.display='none'">
+        <span>Get it on Google Play</span>
+      </a>
+    </div>
 
     <div id="form" style="display:none">
       <div id="stepMobile">
-        <label>Mobile number</label>
-        <input id="mobile" maxlength="10" placeholder="10-digit mobile number" inputmode="numeric">
+        <label for="mobile">Mobile number</label>
+        <input id="mobile" maxlength="10" placeholder="10-digit mobile number" inputmode="numeric" autocomplete="tel">
+        <div id="changeMobileWrap" class="muted" style="display:none">
+          Wrong number? <button type="button" class="link-btn" id="changeMobileBtn" onclick="changeMobile()">Change mobile number</button>
+        </div>
         <div id="otpArea" style="display:none">
-          <label>OTP</label>
-          <input id="otp" maxlength="6" placeholder="Enter OTP" inputmode="numeric">
+          <label for="otp">OTP</label>
+          <input id="otp" maxlength="6" placeholder="Enter OTP" inputmode="numeric" autocomplete="one-time-code">
         </div>
         <div class="row">
-          <button id="sendOtpBtn" onclick="sendOtp()">Send OTP</button>
-          <button id="verifyOtpBtn" class="secondary" style="display:none" onclick="verifyOtp()">Verify OTP</button>
+          <button id="sendOtpBtn" type="button" onclick="sendOtp()">Send OTP</button>
+          <button id="verifyOtpBtn" type="button" class="secondary" style="display:none" onclick="verifyOtp()">Verify OTP</button>
         </div>
       </div>
 
       <div id="stepPassword" style="display:none">
         <p class="ok" id="verifiedMsg">Mobile number verified.</p>
-        <label>Set password</label>
-        <input id="password" type="password" placeholder="Minimum 8 characters">
-        <label>Confirm password</label>
-        <input id="confirmPassword" type="password" placeholder="Re-enter password">
-        <button id="completeBtn" onclick="completeSetup()">Set password & complete setup</button>
+        <label for="password">Set password</label>
+        <input id="password" type="password" maxlength="64" placeholder="Minimum 8 characters" autocomplete="new-password" oninput="updatePasswordState()">
+        <ul id="passwordRules" class="rules">
+          <li data-rule="length">8 to 64 characters</li>
+          <li data-rule="upper">At least one uppercase letter (A-Z)</li>
+          <li data-rule="lower">At least one lowercase letter (a-z)</li>
+          <li data-rule="digit">At least one number (0-9)</li>
+          <li data-rule="special">At least one special character (!@#$%^&amp;* etc.)</li>
+        </ul>
+        <label for="confirmPassword">Confirm password</label>
+        <input id="confirmPassword" type="password" maxlength="64" placeholder="Re-enter password" autocomplete="new-password" oninput="updatePasswordState()">
+        <div id="passwordMatch" class="muted"></div>
+        <button id="completeBtn" type="button" onclick="completeSetup()" disabled>Set password & complete setup</button>
       </div>
 
       <div id="formMsg" class="msg"></div>
@@ -55,13 +84,90 @@ const token = new URLSearchParams(location.search).get('t') || '';
 const statusEl = document.getElementById('status');
 const form = document.getElementById('form');
 const formMsg = document.getElementById('formMsg');
+const mobileInput = document.getElementById('mobile');
 let verifiedMobile = '';
+let otpSent = false;
+let sendingOtp = false;
+let resendRemaining = 0;
+let resendTimer = null;
+const PASSWORD_SPECIAL = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/;
 function setMsg(el, msg, ok){ el.textContent = msg || ''; el.className = 'msg ' + (ok ? 'ok' : 'err'); }
+function apiMessage(d, fallback){ if(!d) return fallback; if(Array.isArray(d.details) && d.details.length) return d.details.join(' '); return d.message || d.error || fallback; }
+function showPlayStore(){ document.getElementById('playStore').style.display = 'block'; }
+function stopResendTimer(){
+  if(resendTimer){ clearInterval(resendTimer); resendTimer = null; }
+  resendRemaining = 0;
+}
+function updateSendButton(){
+  const btn = document.getElementById('sendOtpBtn');
+  if(sendingOtp){ btn.disabled = true; btn.textContent = otpSent ? 'Resending OTP…' : 'Sending OTP…'; return; }
+  if(resendRemaining > 0){ btn.disabled = true; btn.textContent = 'Resend OTP in ' + resendRemaining + 's'; return; }
+  btn.disabled = false;
+  btn.textContent = otpSent ? 'Resend OTP' : 'Send OTP';
+}
+function startResendTimer(seconds){
+  stopResendTimer();
+  const total = Number(seconds) || 0;
+  if(total <= 0){ updateSendButton(); return; }
+  resendRemaining = Math.ceil(total);
+  updateSendButton();
+  resendTimer = setInterval(() => {
+    resendRemaining -= 1;
+    if(resendRemaining <= 0){ stopResendTimer(); }
+    updateSendButton();
+  }, 1000);
+}
+function changeMobile(){
+  stopResendTimer();
+  otpSent = false;
+  mobileInput.disabled = false;
+  mobileInput.focus();
+  mobileInput.select();
+  document.getElementById('otpArea').style.display = 'none';
+  document.getElementById('otp').value = '';
+  document.getElementById('verifyOtpBtn').style.display = 'none';
+  document.getElementById('changeMobileWrap').style.display = 'none';
+  setMsg(formMsg, '', true);
+  updateSendButton();
+}
+function updatePasswordState(){
+  const pw = document.getElementById('password').value;
+  const confirm = document.getElementById('confirmPassword').value;
+  const rules = {
+    length: pw.length >= 8 && pw.length <= 64,
+    upper: /[A-Z]/.test(pw),
+    lower: /[a-z]/.test(pw),
+    digit: /\d/.test(pw),
+    special: PASSWORD_SPECIAL.test(pw)
+  };
+  let all = true;
+  document.querySelectorAll('#passwordRules li').forEach(li => {
+    const ok = !!rules[li.dataset.rule];
+    if(!ok) all = false;
+    li.classList.toggle('valid', pw.length > 0 && ok);
+    li.classList.toggle('invalid', pw.length > 0 && !ok);
+  });
+  const matchEl = document.getElementById('passwordMatch');
+  if(!confirm){
+    matchEl.textContent = '';
+    matchEl.className = 'muted';
+  } else if(pw === confirm){
+    matchEl.textContent = 'Passwords match';
+    matchEl.className = 'muted ok-text';
+  } else {
+    matchEl.textContent = 'Passwords do not match';
+    matchEl.className = 'muted err-text';
+  }
+  document.getElementById('completeBtn').disabled = !(all && confirm.length > 0 && pw === confirm);
+}
+mobileInput.addEventListener('input', () => {
+  if(!mobileInput.disabled && resendRemaining > 0){ stopResendTimer(); updateSendButton(); }
+});
 
 async function init(){
   const state = new URLSearchParams(location.search).get('state') || '';
   if(!token){
-    if(state === 'already'){ setMsg(statusEl, 'This account is already set up. Please log in from the app.', true); return; }
+    if(state === 'already'){ setMsg(statusEl, 'This account is already set up. Please log in from the app.', true); showPlayStore(); return; }
     if(state === 'not-found'){ setMsg(statusEl, 'Account is not ready yet. Please try after some time.', false); return; }
     setMsg(statusEl, 'Invalid setup link.', false); return;
   }
@@ -69,7 +175,7 @@ async function init(){
     const r = await fetch('/api/account-setup/resolve?t=' + encodeURIComponent(token));
     const d = await r.json().catch(()=>({}));
     if(d.state === 'READY'){ statusEl.textContent=''; form.style.display='block'; }
-    else if(d.state === 'ALREADY_SETUP'){ setMsg(statusEl, 'This account is already set up. Please log in from the app.', true); }
+    else if(d.state === 'ALREADY_SETUP'){ setMsg(statusEl, 'This account is already set up. Please log in from the app.', true); showPlayStore(); }
     else { setMsg(statusEl, d.message || 'This setup link is invalid or expired.', false); }
   } catch(e) {
     setMsg(statusEl, 'Could not load setup link. Please refresh.', false);
@@ -77,41 +183,59 @@ async function init(){
 }
 
 async function sendOtp(){
-  const mobile = document.getElementById('mobile').value.trim();
+  const mobile = mobileInput.value.trim();
+  if(!/^[6-9]\d{9}$/.test(mobile)){
+    setMsg(formMsg, 'Enter a valid 10-digit mobile number.', false);
+    return;
+  }
+  if(sendingOtp) return;
+  sendingOtp = true;
+  updateSendButton();
   setMsg(formMsg,'',true);
-  const btn = document.getElementById('sendOtpBtn'); btn.disabled=true;
   try{
     const r = await fetch('/api/account-setup/send-otp', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({token, mobileNumber: mobile})});
     const d = await r.json().catch(()=>null);
     if(r.ok){
+      otpSent = true;
+      mobileInput.disabled = true;
+      document.getElementById('changeMobileWrap').style.display='block';
       document.getElementById('otpArea').style.display='block';
       document.getElementById('verifyOtpBtn').style.display='inline-block';
-      document.getElementById('sendOtpBtn').textContent='Resend OTP';
+      document.getElementById('otp').value='';
+      document.getElementById('otp').focus();
+      startResendTimer(d && d.resendAvailableInSeconds);
       setMsg(formMsg, (d && d.message) || 'OTP sent.', true);
     } else {
-      setMsg(formMsg, (d && (d.message || d.error)) || ('Could not send OTP (HTTP ' + r.status + ')'), false);
+      if(d && d.retryAfterSeconds > 0){ startResendTimer(d.retryAfterSeconds); }
+      setMsg(formMsg, apiMessage(d, 'Could not send OTP (HTTP ' + r.status + ')'), false);
     }
   } catch(e) {
     setMsg(formMsg, 'Could not send OTP: ' + (e && e.message ? e.message : 'network error'), false);
-  } finally { btn.disabled=false; }
+  } finally {
+    sendingOtp = false;
+    updateSendButton();
+  }
 }
 
 async function verifyOtp(){
-  const mobile = document.getElementById('mobile').value.trim();
+  const mobile = mobileInput.value.trim();
   const otp = document.getElementById('otp').value.trim();
+  if(!otp){ setMsg(formMsg, 'Enter the OTP sent to your mobile number.', false); return; }
   setMsg(formMsg,'',true);
   const btn = document.getElementById('verifyOtpBtn'); btn.disabled=true;
   try{
     const r = await fetch('/api/account-setup/verify-otp', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({token, mobileNumber: mobile, otp})});
     const d = await r.json().catch(()=>({}));
     if(r.ok){
+      stopResendTimer();
       verifiedMobile = mobile;
       document.getElementById('stepMobile').style.display='none';
       document.getElementById('stepPassword').style.display='block';
       document.getElementById('verifiedMsg').textContent = (d && d.message) || 'Mobile number verified.';
+      updatePasswordState();
       setMsg(formMsg,'',true);
     } else {
-      setMsg(formMsg, (d && (d.message || d.error)) || ('OTP verification failed (HTTP ' + r.status + ')'), false);
+      setMsg(formMsg, apiMessage(d, 'OTP verification failed (HTTP ' + r.status + ')'), false);
     }
   } catch(e) {
     setMsg(formMsg, 'Could not verify OTP: ' + (e && e.message ? e.message : 'network error'), false);
@@ -119,21 +243,36 @@ async function verifyOtp(){
 }
 
 async function completeSetup(){
-  const mobile = verifiedMobile || document.getElementById('mobile').value.trim();
+  const mobile = verifiedMobile || mobileInput.value.trim();
   const otp = document.getElementById('otp').value.trim();
   const password = document.getElementById('password').value;
   const confirmPassword = document.getElementById('confirmPassword').value;
+  if(password.length < 8 || password.length > 64
+      || !/[a-z]/.test(password) || !/[A-Z]/.test(password)
+      || !/\d/.test(password) || !PASSWORD_SPECIAL.test(password)){
+    setMsg(formMsg, 'Password must be 8-64 characters and include uppercase, lowercase, digit, and special character.', false);
+    return;
+  }
+  if(password !== confirmPassword){
+    setMsg(formMsg, 'Password and confirmation do not match.', false);
+    return;
+  }
   setMsg(formMsg,'',true);
-  const btn = document.getElementById('completeBtn'); btn.disabled=true;
+  const btn = document.getElementById('completeBtn');
+  btn.disabled = true;
   try{
     const r = await fetch('/api/account-setup/complete', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({token, mobileNumber: mobile, otp, password, confirmPassword})});
     const d = await r.json().catch(()=>({}));
-    if(r.ok){ form.style.display='none'; setMsg(statusEl, (d && d.message) || 'Account setup completed. You can now log in from the app.', true); }
-    else { setMsg(formMsg, (d && (d.message || d.error)) || 'Could not complete setup.', false); }
+    if(r.ok){ form.style.display='none'; setMsg(statusEl, (d && d.message) || 'Account setup completed. You can now log in from the app.', true); showPlayStore(); }
+    else { setMsg(formMsg, apiMessage(d, 'Could not complete setup.'), false); }
   } catch(e) {
     setMsg(formMsg, 'Could not complete setup: ' + (e && e.message ? e.message : 'network error'), false);
-  } finally { btn.disabled=false; }
+  } finally {
+    updatePasswordState();
+  }
 }
+updateSendButton();
+updatePasswordState();
 init();
 </script>
 </body>

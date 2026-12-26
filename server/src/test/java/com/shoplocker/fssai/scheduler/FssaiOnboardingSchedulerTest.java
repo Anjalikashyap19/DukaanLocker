@@ -11,8 +11,11 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @DisplayName("FssaiOnboardingScheduler feed parsing")
@@ -54,10 +57,33 @@ class FssaiOnboardingSchedulerTest {
     }
 
     @Test
-    @DisplayName("end-of-day sweep retries today's failures and checks the whole feed")
+    @DisplayName("poll skips terminal files so they do not consume the per-run cap")
+    void pollSkipsTerminalFiles() {
+        FssaiOnboardingService service = mock(FssaiOnboardingService.class);
+        when(service.isTerminal("done.pdf")).thenReturn(true);
+        FssaiOnboardingScheduler scheduler = new FssaiOnboardingScheduler(service, objectMapper) {
+            @Override
+            List<String> fetchPdfNames() {
+                return List.of("done.pdf", "a.pdf", "b.pdf", "c.pdf");
+            }
+        };
+        ReflectionTestUtils.setField(scheduler, "enabled", true);
+        ReflectionTestUtils.setField(scheduler, "maxPerRun", 2);
+
+        scheduler.pollFeed();
+
+        verify(service, never()).process("done.pdf");
+        verify(service).process("a.pdf");
+        verify(service).process("b.pdf");
+        verify(service, never()).process("c.pdf");
+    }
+
+    @Test
+    @DisplayName("end-of-day sweep retries only files in today's feed")
     void endOfDaySweep() {
         FssaiOnboardingService service = mock(FssaiOnboardingService.class);
-        when(service.requeueFailedJobsForToday()).thenReturn(List.of("failed.pdf"));
+        when(service.requeueFailedJobs(any())).thenReturn(List.of("failed.pdf"));
+        when(service.requeueSkippedNoMobileJobs(any())).thenReturn(List.of("skipped.pdf"));
         FssaiOnboardingScheduler scheduler = new FssaiOnboardingScheduler(service, objectMapper) {
             @Override
             List<String> fetchPdfNames() {
@@ -69,8 +95,10 @@ class FssaiOnboardingSchedulerTest {
         scheduler.endOfDaySweep();
 
         InOrder order = inOrder(service);
-        order.verify(service).requeueFailedJobsForToday();
+        order.verify(service).requeueFailedJobs(any());
+        order.verify(service).requeueSkippedNoMobileJobs(any());
         order.verify(service).process("failed.pdf");
+        order.verify(service).process("skipped.pdf");
         order.verify(service).process("a.pdf");
         order.verify(service).process("b.pdf");
     }

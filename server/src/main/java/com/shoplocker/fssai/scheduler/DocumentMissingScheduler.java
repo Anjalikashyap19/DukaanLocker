@@ -134,7 +134,7 @@ public class DocumentMissingScheduler {
 
             String title = NotificationCopy.missingDocTitle(candidate.documentType);
             String body = NotificationCopy.missingDocBody(
-                    candidate.documentType, period, candidate.shop.getShopName(), variantSeed + slotIndex);
+                    candidate.documentType, period, NotificationCopy.shopLabel(candidate.shop), variantSeed + slotIndex);
 
             boolean created = notificationService.sendPushAndCreateNotification(
                     ownerId, title, body, TYPE, candidate.shop.getId(),

@@ -51,6 +51,8 @@ public class AccountSetupService {
                     + "to log in to DukaanLocker.";
 
     private static final Pattern MOBILE = Pattern.compile("^[6-9]\\d{9}$");
+    private static final Pattern PASSWORD_POLICY = Pattern.compile(
+            "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[!@#$%^&*()_+\\-=\\[\\]{};':\"\\\\|,.<>/?]).{8,64}$");
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final Base64.Encoder URL_ENCODER = Base64.getUrlEncoder().withoutPadding();
 
@@ -190,8 +192,11 @@ public class AccountSetupService {
         if (password == null || !password.equals(confirmPassword)) {
             throw new FssaiException("Password and confirmation do not match", FailureCode.INVALID_REQUEST);
         }
-        if (password.length() < 8) {
-            throw new FssaiException("Password must be at least 8 characters", FailureCode.INVALID_REQUEST);
+        if (!PASSWORD_POLICY.matcher(password).matches()) {
+            throw new FssaiException(
+                    "Password must be 8 to 64 characters and include at least one uppercase letter, "
+                            + "lowercase letter, digit, and special character",
+                    FailureCode.INVALID_REQUEST);
         }
 
         Context context = requireReady(rawToken);

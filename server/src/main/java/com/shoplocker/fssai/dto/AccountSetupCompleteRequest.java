@@ -11,7 +11,11 @@ public record AccountSetupCompleteRequest(
         String mobileNumber,
         @NotBlank(message = "otp is required") String otp,
         @NotBlank(message = "password is required")
-        @Size(min = 8, message = "password must be at least 8 characters")
+        @Size(min = 8, max = 64, message = "password must be 8 to 64 characters long")
+        @Pattern(
+                regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[!@#$%^&*()_+\\-=\\[\\]{};':\"\\\\|,.<>/?]).{8,64}$",
+                message = "password must contain at least one uppercase letter, one lowercase letter, one digit, and one special character"
+        )
         String password,
         @NotBlank(message = "confirmPassword is required") String confirmPassword
 ) {}

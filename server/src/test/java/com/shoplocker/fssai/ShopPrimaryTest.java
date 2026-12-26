@@ -123,6 +123,19 @@ class ShopPrimaryTest {
     }
 
     @Test
+    @DisplayName("Same business name can be reused by the same owner without a location restriction")
+    void sameNameShopAllowed() throws Exception {
+        String token = register();
+
+        JsonNode first = createShop(token, FIRST_SHOP_BODY);
+        JsonNode second = createShop(token, FIRST_SHOP_BODY);
+
+        assertThat(first.get("shopName").asText()).isEqualTo("Anjali General Store");
+        assertThat(second.get("shopName").asText()).isEqualTo("Anjali General Store");
+        assertThat(second.get("id").asLong()).isNotEqualTo(first.get("id").asLong());
+    }
+
+    @Test
     @DisplayName("GET /api/shops/my-shops returns the primary shop first with the flag")
     void myShopsListsPrimaryFirst() throws Exception {
         String token = register();

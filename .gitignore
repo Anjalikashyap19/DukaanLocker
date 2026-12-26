@@ -59,3 +59,11 @@ backups/
 *.jks
 *.keystore
 keystore.properties
+
+### Local helper files (never commit: contain live credentials/secrets or task notes) ###
+test-trackkit.php
+test-trackkit.txt
+tracker.txt
+tracker-linked.md
+relay/
+.freebuff/

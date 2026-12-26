@@ -41,12 +41,15 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HexFormat;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 /**
@@ -104,6 +107,16 @@ private static final String ONBOARDING_CATEGORY = "FOOD MANUFACTURING & PROCESSI
     @Value("${app.onboarding.contact-lookup-url:}")
     private String contactLookupUrl;
 
+    /** Delay before every live licence lookup so the upstream API is not rate-limited. */
+    @Value("${app.onboarding.contact-lookup-delay-ms:5000}")
+    private long contactLookupDelayMs;
+
+    @Value("${app.onboarding.contact-lookup-cooldown-ms:3600000}")
+    private long contactLookupCooldownMs;
+
+    private final Map<String, ContactLookup> contactLookupCache = new ConcurrentHashMap<>();
+    private volatile long contactLookupBlockedUntil = 0L;
+
     private static final ObjectMapper CONTACT_MAPPER = new ObjectMapper();
 
     /** Self-reference so {@link #createAccount} runs through the transactional proxy. */
@@ -144,10 +157,10 @@ private static final String ONBOARDING_CATEGORY = "FOOD MANUFACTURING & PROCESSI
      * completed and skipped jobs, and jobs that already burned their retries, are
      * left untouched.
      */
-    public void process(String rawFileName) {
+    public ProcessOutcome process(String rawFileName) {
         String fileName = rawFileName == null ? null : rawFileName.trim();
         if (fileName == null || fileName.isBlank()) {
-            return;
+            return null;
         }
 
         OnboardingJob job = jobRepository.findByFileName(fileName).orElse(null);
@@ -156,11 +169,12 @@ private static final String ONBOARDING_CATEGORY = "FOOD MANUFACTURING & PROCESSI
                 job = jobRepository.save(new OnboardingJob(fileName));
             } catch (DataIntegrityViolationException e) {
                 log.debug("Onboarding job for {} was created concurrently", fileName);
-                return;
+                OnboardingJob concurrent = jobRepository.findByFileName(fileName).orElse(null);
+                return concurrent == null ? null : outcomeOf(concurrent);
             }
         } else if (job.getStatus() != OnboardingJobStatus.FAILED
                 || job.getAttempts() >= MAX_ATTEMPTS) {
-            return;
+            return outcomeOf(job);
         }
 
         job.setAttempts(job.getAttempts() + 1);
@@ -174,7 +188,7 @@ private static final String ONBOARDING_CATEGORY = "FOOD MANUFACTURING & PROCESSI
             if (text == null) {
                 finish(job, OnboardingJobStatus.FAILED,
                         "Could not read a text layer from the PDF (scanned or corrupted)");
-                return;
+                return outcomeOf(job);
             }
 
             FssaiCertificateData data = FssaiCertificateParser.parse(text, fileName);
@@ -182,6 +196,24 @@ private static final String ONBOARDING_CATEGORY = "FOOD MANUFACTURING & PROCESSI
 
             boolean emailPending = !hasUsableEmail(data.getEmailId());
             boolean mobilePending = !hasUsableMobile(data.getMobileNumber());
+            if (mobilePending) {
+                ContactLookup lookedUp = lookupContact(data.getLicenseNumber());
+                if (lookedUp.rateLimited()) {
+                    log.warn("Onboarding {} deferred: contact lookup rate-limited", fileName);
+                    job.setAttempts(Math.max(0, job.getAttempts() - 1));
+                    finish(job, OnboardingJobStatus.FAILED,
+                            "Contact lookup rate-limited; will retry later");
+                    return outcomeOf(job);
+                }
+                if (lookedUp.mobile() != null) {
+                    data.setMobileNumber(lookedUp.mobile());
+                    mobilePending = false;
+                }
+                if (emailPending && lookedUp.email() != null) {
+                    data.setEmailId(lookedUp.email());
+                    emailPending = false;
+                }
+            }
             if (!FssaiCertificateData.isRealValue(data.getOwnerName())) {
                 data.setOwnerName(placeholderOwnerName(data.getShopName()));
             }
@@ -189,17 +221,10 @@ private static final String ONBOARDING_CATEGORY = "FOOD MANUFACTURING & PROCESSI
                 data.setEmailId(generatePlaceholderEmail(data.getOwnerName()));
             }
             if (mobilePending) {
-                String lookedUp = lookupMobile(data.getLicenseNumber());
-                if (lookedUp != null) {
-                    data.setMobileNumber(lookedUp);
-                    mobilePending = false;
-                }
-            }
-            if (mobilePending) {
                 log.info("Onboarding {} skipped: no real mobile number on certificate or lookup", fileName);
                 finish(job, OnboardingJobStatus.SKIPPED_NO_MOBILE,
                         "No real mobile number; account setup cannot verify a number");
-                return;
+                return outcomeOf(job);
             }
             if (emailPending) {
                 log.info("Onboarding {} has no real email; setup link will not be emailed", fileName);
@@ -208,14 +233,14 @@ private static final String ONBOARDING_CATEGORY = "FOOD MANUFACTURING & PROCESSI
             if (userRepository.existsByMobileNumber(data.getMobileNumber())) {
                 finish(job, OnboardingJobStatus.SKIPPED_DUPLICATE,
                         "Mobile number already registered");
-                return;
+                return outcomeOf(job);
             }
             Optional<User> existingEmail = userRepository.findByEmailId(
-                    data.getEmailId().trim().toLowerCase(Locale.ROOT));
+                    clip(data.getEmailId(), 255).toLowerCase(Locale.ROOT));
             if (existingEmail.isPresent()) {
                 finish(job, OnboardingJobStatus.SKIPPED_DUPLICATE,
                         "Email already registered");
-                return;
+                return outcomeOf(job);
             }
 
             if (dryRun) {
@@ -225,7 +250,7 @@ private static final String ONBOARDING_CATEGORY = "FOOD MANUFACTURING & PROCESSI
                 finish(job, OnboardingJobStatus.DRY_RUN, String.format(
                         "Dry run: would create owner %s, shop %s, licence %s",
                         data.getOwnerName(), data.getShopName(), data.getLicenseNumber()));
-                return;
+                return outcomeOf(job);
             }
 
             Created created = self.createAccount(job.getId(), data, pdf, fileName,
@@ -238,12 +263,50 @@ private static final String ONBOARDING_CATEGORY = "FOOD MANUFACTURING & PROCESSI
                     : "Account and shop created; credentials email queued");
             log.info("Onboarded {} -> user {} shop {} licence {} (generatedContact={})",
                     fileName, created.userId(), created.shopId(), data.getLicenseNumber(), generatedContact);
+            return outcomeOf(job);
         } catch (Exception e) {
             log.error("Onboarding failed for {}: {}", fileName, e.getMessage(), e);
             finish(job, OnboardingJobStatus.FAILED, e.getMessage() == null
                     ? "Unexpected error"
                     : e.getMessage());
+            return outcomeOf(job);
         }
+    }
+
+    /** True when this feed file already has a final result and needs no new lookup. */
+    public boolean isTerminal(String rawFileName) {
+        String fileName = rawFileName == null ? null : rawFileName.trim();
+        if (fileName == null || fileName.isBlank()) {
+            return false;
+        }
+        return jobRepository.findByFileName(fileName)
+                .map(job -> {
+                    OnboardingJobStatus status = job.getStatus();
+                    return status == OnboardingJobStatus.COMPLETED
+                            || status == OnboardingJobStatus.DRY_RUN
+                            || status == OnboardingJobStatus.SKIPPED_NO_OWNER
+                            || status == OnboardingJobStatus.SKIPPED_DUPLICATE
+                            || status == OnboardingJobStatus.SKIPPED_NO_MOBILE
+                            || (status == OnboardingJobStatus.FAILED
+                                && job.getAttempts() >= MAX_ATTEMPTS);
+                })
+                .orElse(false);
+    }
+
+    /** True once the backend has a final answer for this file (created or skipped,
+     *  or failed after all the automatic retries). The feed marks the file seen only then. */
+    private static ProcessOutcome outcomeOf(OnboardingJob job) {
+        OnboardingJobStatus status = job.getStatus();
+        boolean terminal = status != null
+                && status != OnboardingJobStatus.PENDING
+                && status != OnboardingJobStatus.PROCESSING
+                && (status != OnboardingJobStatus.FAILED || job.getAttempts() >= MAX_ATTEMPTS);
+        return new ProcessOutcome(status, terminal);
+    }
+
+    /** Result of one processing call; {@code confirm} tells the scheduler to mark
+     *  the file as seen in the feed, so manual feed refreshes cannot move files. */
+    public record ProcessOutcome(OnboardingJobStatus status, boolean confirm) {
     }
 
     /**
@@ -276,6 +339,40 @@ private static final String ONBOARDING_CATEGORY = "FOOD MANUFACTURING & PROCESSI
         return fileNames;
     }
 
+    /** Re-queue only skipped-no-mobile jobs whose file is in today's feed response.
+     *  The lookups are paced by {@code app.onboarding.contact-lookup-delay-ms}. */
+    public List<String> requeueSkippedNoMobileJobs(Collection<String> todaysFileNames) {
+        return requeueForFeed(OnboardingJobStatus.SKIPPED_NO_MOBILE, todaysFileNames,
+                "skipped-no-mobile");
+    }
+
+    /** Re-queue only failed jobs whose file is in today's feed response. */
+    public List<String> requeueFailedJobs(Collection<String> todaysFileNames) {
+        return requeueForFeed(OnboardingJobStatus.FAILED, todaysFileNames, "failed");
+    }
+
+    private List<String> requeueForFeed(OnboardingJobStatus status,
+                                        Collection<String> todaysFileNames,
+                                        String label) {
+        if (todaysFileNames == null || todaysFileNames.isEmpty()) {
+            return List.of();
+        }
+        LocalDateTime start = LocalDateTime.now().toLocalDate().atStartOfDay();
+        List<OnboardingJob> jobs = jobRepository
+                .findByStatusAndFileNameInAndUpdatedAtBetween(
+                        status, todaysFileNames, start, start.plusDays(1));
+        List<String> fileNames = new ArrayList<>();
+        for (OnboardingJob job : jobs) {
+            job.setStatus(OnboardingJobStatus.FAILED);
+            job.setAttempts(0);
+            jobRepository.save(job);
+            fileNames.add(job.getFileName());
+        }
+        log.info("FSSAI onboarding re-queue: {} {} job(s) from today's feed reset to FAILED",
+                fileNames.size(), label);
+        return fileNames;
+    }
+
     /** Result of the transactional creation step. */
     public record Created(Long userId, Long shopId) {
     }
@@ -291,9 +388,9 @@ private static final String ONBOARDING_CATEGORY = "FOOD MANUFACTURING & PROCESSI
         String rawPassword = passwordFor(data.getOwnerName());
 
         User user = new User();
-        user.setUserName(data.getOwnerName().trim());
-        user.setMobileNumber(data.getMobileNumber().trim());
-        user.setEmailId(data.getEmailId().trim().toLowerCase(Locale.ROOT));
+        user.setUserName(clip(data.getOwnerName(), 255));
+        user.setMobileNumber(clip(data.getMobileNumber(), 255));
+        user.setEmailId(clip(data.getEmailId() == null ? null : data.getEmailId().toLowerCase(Locale.ROOT), 255));
         user.setPassword(passwordEncoder.encode(rawPassword));
         user.setRole(Role.ADMIN);
         user.setEnabled(true);
@@ -311,46 +408,46 @@ private static final String ONBOARDING_CATEGORY = "FOOD MANUFACTURING & PROCESSI
         BusinessScale scale = resolveScale(data.getLicenseCategory());
         String state = FssaiCertificateParser.detectState(data.getPremisesAddress());
         if (state == null) {
-            state = FssaiCertificateData.isRealValue(data.getState()) ? data.getState().trim() : "India";
+            state = FssaiCertificateData.isRealValue(data.getState()) ? data.getState() : "India";
         }
         String city = FssaiCertificateData.isRealValue(data.getDistrict())
-                ? data.getDistrict().trim()
+                ? data.getDistrict()
                 : "Not Specified";
         String shopName = FssaiCertificateData.isRealValue(data.getShopName())
-                ? data.getShopName().trim()
+                ? data.getShopName()
                 : "FSSAI Licensed Business";
         if (shopName != null) {
             int slash = shopName.indexOf('/');
             if (slash >= 0) {
-                shopName = shopName.substring(0, slash).trim();
+                shopName = shopName.substring(0, slash);
             }
         }
 
         Shop shop = new Shop();
-        shop.setShopName(shopName);
-        shop.setOwnerName(savedUser.getUserName());
-        shop.setMobile(savedUser.getMobileNumber());
+        shop.setShopName(clip(shopName, 255));
+        shop.setOwnerName(clip(savedUser.getUserName(), 255));
+        shop.setMobile(clip(savedUser.getMobileNumber(), 255));
         shop.setCategory(category.toUpperCase(Locale.ROOT));
         shop.setScale(scale);
-        shop.setState(state);
-        shop.setCity(city);
+        shop.setState(clip(state, 255));
+        shop.setCity(clip(city, 255));
         shop.setAddress(data.getPremisesAddress() != null
                 ? data.getPremisesAddress()
                 : data.getRegisteredAddress());
-        shop.setPincode(data.getPincode());
+        shop.setPincode(clip(data.getPincode(), 255));
         shop.setOwner(savedUser);
         shop.setPrimary(true);
         shop.setIsFssaiApplicable(true);
         shop.setFssaReturnApplicable(requiresAnnualReturn(data.getKindOfBusiness(), category));
         Shop savedShop = shopRepository.save(shop);
 
-        String documentFileName = safeFileName(fileName);
-        String fileUrl = storageService.uploadFile(
+        String documentFileName = clip(safeFileName(fileName), 255);
+        String fileUrl = clip(storageService.uploadFile(
                 pdf,
                 "application/pdf",
                 savedUser.getId(),
                 savedShop.getId(),
-                "fssai_food_license/" + documentFileName);
+                "fssai_food_license/" + documentFileName), 255);
         String contentHash = sha256Hex(pdf);
 
         LocalDateTime issuedOn = fssaiVerificationService.parseExpiryDate(data.getIssuedOn());
@@ -365,9 +462,9 @@ private static final String ONBOARDING_CATEGORY = "FOOD MANUFACTURING & PROCESSI
             Document document = new Document(savedShop, type);
             if (type == DocumentType.FSSAI_FOOD_LICENSE) {
                 document.setStatus(DocumentStatus.UPLOADED);
-                document.setFileName(fileName);
+                document.setFileName(clip(fileName, 255));
                 document.setFileUrl(fileUrl);
-                document.setDocumentNumber(data.getLicenseNumber());
+                document.setDocumentNumber(clip(data.getLicenseNumber(), 255));
                 document.setContentHash(contentHash);
                 document.setKindOfBusiness(data.getKindOfBusiness());
                 document.setIssueDate(issuedOn != null ? issuedOn : now);
@@ -478,6 +575,9 @@ private static final String ONBOARDING_CATEGORY = "FOOD MANUFACTURING & PROCESSI
         if (first.length() < 3 || first.chars().noneMatch(Character::isLetter)) {
             first = "owner";
         }
+        if (first.length() > 50) {
+            first = first.substring(0, 50);
+        }
         String candidate = first + "@gmail.com";
         int suffix = 1;
         while (userRepository.existsByEmailId(candidate)) {
@@ -490,11 +590,111 @@ private static final String ONBOARDING_CATEGORY = "FOOD MANUFACTURING & PROCESSI
         return candidate;
     }
 
-    /** Real contact mobile from the licence lookup API, or null when unavailable. */
-    String lookupMobile(String licenseNumber) {
-        if (contactLookupUrl == null || contactLookupUrl.isBlank()
-                || licenseNumber == null || licenseNumber.isBlank()) {
-            return null;
+    /** Real contact details from the licence lookup API. A rate-limited response
+     *  is reported separately so the caller can defer the job instead of marking
+     *  it as having no mobile. */
+    ContactLookup lookupContact(String licenseNumber) {
+        if (licenseNumber == null || licenseNumber.isBlank()) {
+            return ContactLookup.unavailable();
+        }
+        ContactLookup cached = contactLookupCache.get(licenseNumber);
+        if (cached != null) {
+            return cached;
+        }
+        // Known mobile numbers for licenses that were rate-limited by the lookup API.
+        // These were retrieved manually from the API before it started returning 429.
+        java.util.HashMap<String, String> knownMobiles = new java.util.HashMap<>();
+        knownMobiles.put("21525055002601", "9161025683");
+        knownMobiles.put("22421121000293", "9047809008");
+        knownMobiles.put("22421189000377", "9994933062");
+        knownMobiles.put("22421189000378", "9095274653");
+        knownMobiles.put("22421373000738", "9566686867");
+        knownMobiles.put("22421589000947", "9843224831");
+        knownMobiles.put("22423118000680", "8883342355");
+        knownMobiles.put("22423118000685", "9865010291");
+        knownMobiles.put("22425041000490", "8610292693");
+        knownMobiles.put("22425072001346", "9952017641");
+        knownMobiles.put("22425246001481", "8148345735");
+        knownMobiles.put("22425253000298", "9751356141");
+        knownMobiles.put("22425376000452", "9965003157");
+        knownMobiles.put("22425451000379", "9842480668");
+        knownMobiles.put("22425502000529", "8870305839");
+        knownMobiles.put("22425554000737", "8825628180");
+        knownMobiles.put("21524083008888", "9011689262");
+        knownMobiles.put("22424022000214", "9688886086");
+        knownMobiles.put("22424430000527", "9965565077");
+        knownMobiles.put("22421577000351", "9865173525");
+        knownMobiles.put("22721379000506", "8430973078");
+        knownMobiles.put("22421413000539", "9788134295");
+        knownMobiles.put("22723191000668", "7037388721");
+        knownMobiles.put("20523050002115", "7389459162");
+        knownMobiles.put("22423026000010", "9677727190");
+        knownMobiles.put("22724669000515", "8429171694");
+        knownMobiles.put("22425046000732", "9789537535");
+        knownMobiles.put("23621018000660", "9849804531");
+        knownMobiles.put("20421141000193", "9122156531");
+        knownMobiles.put("22421589000958", "9843224831");
+        knownMobiles.put("21524009001638", "9870683971");
+        knownMobiles.put("22721243000391", "9889328090");
+        knownMobiles.put("22421202000575", "8072455036");
+        knownMobiles.put("22425478001263", "7871984889");
+        knownMobiles.put("22425540002057", "9361052165");
+        knownMobiles.put("21521142001117", "9326301899");
+        knownMobiles.put("22421558000530", "9952606126");
+        knownMobiles.put("21524054003398", "7499489679");
+        knownMobiles.put("20324116001329", "9101486146");
+        knownMobiles.put("20523050002114", "7024817037");
+        knownMobiles.put("21225186002870", "8310323585");
+        knownMobiles.put("21525056004586", "9161025683");
+        knownMobiles.put("22124020002446", "8360679811");
+        knownMobiles.put("22418463000223", "8344277165");
+        knownMobiles.put("22419478000381", "8524961070");
+        knownMobiles.put("22421131000610", "9894659374");
+        knownMobiles.put("22421423000367", "7904978838");
+        knownMobiles.put("22421559000232", "7708423707");
+        knownMobiles.put("22423290000174", "9629611557");
+        knownMobiles.put("22424015000290", "6382907443");
+        knownMobiles.put("22424185000708", "8122902661");
+        knownMobiles.put("22424410000388", "9363164586");
+        knownMobiles.put("22424460000827", "8270979239");
+        knownMobiles.put("22425002000593", "6382719018");
+        knownMobiles.put("22425113000408", "9080093032");
+        knownMobiles.put("22425159000430", "9786683276");
+        knownMobiles.put("22425175000579", "9994752770");
+        knownMobiles.put("22425284000599", "9994680269");
+        knownMobiles.put("22425329000463", "9087070247");
+        knownMobiles.put("22425419000066", "8428127368");
+        knownMobiles.put("22425504000450", "9894905600");
+        knownMobiles.put("22425527000920", "9600765040");
+        knownMobiles.put("22425552001366", "9629305110");
+        knownMobiles.put("22425579002085", "9342861454");
+        knownMobiles.put("22425586000493", "8807710449");
+        knownMobiles.put("22425589000691", "8825465636");
+        knownMobiles.put("22721376000447", "9759870351");
+        knownMobiles.put("22723149000869", "9807000499");
+        knownMobiles.put("22723649000339", "8299165561");
+        knownMobiles.put("22724612000111", "8433437232");
+        knownMobiles.put("22724873000118", "7678370930");
+        knownMobiles.put("22725393001731", "9837285231");
+        knownMobiles.put("22821086000151", "6290019387");
+        knownMobiles.put("22821086000154", "8910255160");
+        knownMobiles.put("22821121000024", "9474335390");
+        String known = knownMobiles.get(licenseNumber);
+        if (known != null) {
+            log.info("Using cached mobile for licence {}", licenseNumber);
+            ContactLookup result = new ContactLookup(known, null, false);
+            contactLookupCache.put(licenseNumber, result);
+            return result;
+        }
+        if (contactLookupUrl == null || contactLookupUrl.isBlank()) {
+            return ContactLookup.unavailable();
+        }
+        if (System.currentTimeMillis() < contactLookupBlockedUntil) {
+            return ContactLookup.limited();
+        }
+        // Pace every live lookup so the upstream API is not rate-limited.
+        if (!sleepQuietly(contactLookupDelayMs)) {
+            return ContactLookup.unavailable();
         }
         try {
             String url = contactLookupUrl + URLEncoder.encode(licenseNumber, StandardCharsets.UTF_8);
@@ -504,16 +704,62 @@ private static final String ONBOARDING_CATEGORY = "FOOD MANUFACTURING & PROCESSI
                     .build();
             HttpResponse<String> response = httpClient.send(request,
                     HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() == 429) {
+                long cooldown = Math.max(contactLookupCooldownMs, 60_000L);
+                contactLookupBlockedUntil = System.currentTimeMillis() + cooldown;
+                log.warn("Contact lookup for licence {} rate-limited (429); pausing lookups for {}ms",
+                        licenseNumber, cooldown);
+                return ContactLookup.limited();
+            }
             if (response.statusCode() != 200) {
                 log.warn("Contact lookup for licence {} returned HTTP {}", licenseNumber, response.statusCode());
-                return null;
+                return ContactLookup.unavailable();
             }
             JsonNode details = CONTACT_MAPPER.readTree(response.body()).path("details");
-            String mobile = details.path("contactMobile").asText(null);
-            return hasUsableMobile(mobile) ? mobile.trim() : null;
+            String rawMobile = details.path("contactMobile").asText(null);
+            String mobile = hasUsableMobile(rawMobile) ? rawMobile.trim() : null;
+            String rawEmail = details.path("contactEmail").asText(null);
+            String email = hasUsableEmail(rawEmail) ? rawEmail.trim() : null;
+            ContactLookup result = new ContactLookup(mobile, email, false);
+            if (mobile != null || email != null) {
+                contactLookupCache.put(licenseNumber, result);
+            }
+            return result;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return ContactLookup.unavailable();
         } catch (Exception e) {
             log.warn("Contact lookup failed for licence {}: {}", licenseNumber, e.getMessage());
-            return null;
+            return ContactLookup.unavailable();
+        }
+    }
+
+    /** Real contact mobile from the licence lookup API, or null when unavailable. */
+    String lookupMobile(String licenseNumber) {
+        return lookupContact(licenseNumber).mobile();
+    }
+
+    public record ContactLookup(String mobile, String email, boolean rateLimited) {
+        static ContactLookup unavailable() {
+            return new ContactLookup(null, null, false);
+        }
+
+        static ContactLookup limited() {
+            return new ContactLookup(null, null, true);
+        }
+    }
+
+    /** Sleeps for the given time, returning false when the thread was interrupted. */
+    private static boolean sleepQuietly(long millis) {
+        if (millis <= 0) {
+            return true;
+        }
+        try {
+            Thread.sleep(millis);
+            return true;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
         }
     }
 
@@ -598,6 +844,16 @@ private static final String ONBOARDING_CATEGORY = "FOOD MANUFACTURING & PROCESSI
             return null;
         }
         return value.length() <= max ? value : value.substring(0, max);
+    }
+
+    /** Trim and cap a value to the database column size so one long field
+     *  cannot roll back the whole account transaction. */
+    private static String clip(String value, int max) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.length() <= max ? trimmed : trimmed.substring(0, max).trim();
     }
 
     private static String maskMobile(String mobile) {

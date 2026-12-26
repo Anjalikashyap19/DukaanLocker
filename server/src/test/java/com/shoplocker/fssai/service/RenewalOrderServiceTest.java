@@ -92,6 +92,7 @@ class RenewalOrderServiceTest {
         Notification n = notifications.get(0);
         assertThat(n.getType()).isEqualTo("RENEWAL_REQUESTED");
         assertThat(n.getReferenceId()).isEqualTo(shop.getId());
+        assertThat(n.getBody()).contains("Diya Biriyani (Main, Chennai)");
         assertThat(n.getDedupeKey()).isEqualTo("renewal:" + response.id() + ":requested");
     }
 

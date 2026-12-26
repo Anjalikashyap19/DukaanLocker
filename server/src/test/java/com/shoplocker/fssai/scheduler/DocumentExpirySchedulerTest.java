@@ -126,7 +126,7 @@ class DocumentExpirySchedulerTest {
         assertThat(n.getReferenceId()).isEqualTo(shop.getId());          // navigation fix
         assertThat(n.getMetadata()).isEqualTo("FSSAI_FOOD_LICENSE");
         assertThat(n.getDedupeKey()).isEqualTo("expiry:" + doc.getId() + ":T30");
-        assertThat(n.getBody()).contains("Diya Biriyani")
+        assertThat(n.getBody()).contains("Diya Biriyani (Main, Chennai)")
                 .contains(LocalDate.now().plusDays(25).getYear() + "");
     }
 

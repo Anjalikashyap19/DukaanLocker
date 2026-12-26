@@ -46,6 +46,7 @@ services:
       - .env
     environment:
       STORAGE_BASE_PATH: /app/Documents
+      JAVA_TOOL_OPTIONS: -Djava.net.preferIPv6Addresses=true
     ports:
       - "127.0.0.1:8082:8082"
     volumes:
@@ -58,6 +59,7 @@ services:
         condition: service_healthy
     networks:
       - dukaanlocker-network
+      - dukaanlocker-ipv6-network
 
 volumes:
   postgres-data:
@@ -66,3 +68,9 @@ volumes:
 networks:
   dukaanlocker-network:
     driver: bridge
+  dukaanlocker-ipv6-network:
+    driver: bridge
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: 2a02:4780:c:6f2c:ffff::/80

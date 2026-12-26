@@ -1,6 +1,7 @@
 package com.shoplocker.fssai.scheduler;
 
 import com.shoplocker.fssai.entity.DocumentType;
+import com.shoplocker.fssai.entity.Shop;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -51,8 +52,38 @@ public final class NotificationCopy {
         };
     }
 
-    // ── Missing-document drip copy ─────────────────────────────────────────
+    // ── Shop label for notifications ───────────────────────────────────────
 
+    /** Shop name with branch and city so same-name branches can be told apart. */
+    public static String shopLabel(Shop shop) {
+        if (shop == null) {
+            return "";
+        }
+        return shopLabel(shop.getShopName(), shop.getBranchName(), shop.getCity());
+    }
+
+    /** Formats "Shop Name (Branch, City)", skipping any blank part. */
+    public static String shopLabel(String shopName, String branchName, String city) {
+        String name = shopName == null ? "" : shopName.trim();
+        String branch = branchName == null ? "" : branchName.trim();
+        String cityText = city == null ? "" : city.trim();
+        StringBuilder details = new StringBuilder();
+        if (!branch.isEmpty()) {
+            details.append(branch);
+        }
+        if (!cityText.isEmpty()) {
+            if (details.length() > 0) {
+                details.append(", ");
+            }
+            details.append(cityText);
+        }
+        if (details.length() == 0) {
+            return name;
+        }
+        return name.isEmpty() ? details.toString() : name + " (" + details + ")";
+    }
+
+    // ── Missing-document drip copy ─────────────────────────────────────────
     private static final Map<Period, List<String>> GENERIC_MISSING = Map.of(
             Period.MORNING, List.of(
                     "Good morning! Your {doc} for {shop} is still pending - upload it now and check it off the list.",
