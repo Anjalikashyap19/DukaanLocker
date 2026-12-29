@@ -222,12 +222,14 @@ var isCheckingEmail by remember { mutableStateOf(false) }
             )
         }
 
+        BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
+        val formViewportHeight = maxHeight
         AnimatedContent(
             // The sign-in form is the root of this screen; manager, MSME and forgot
             // password are one step deeper, so they slide in from the right and slide
             // back out to the left, matching the app's screen transitions.
             targetState = selectedView,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = Modifier.fillMaxSize(),
             transitionSpec = {
                 val forward = targetState != null
                 val enter = slideInHorizontally(
@@ -245,23 +247,13 @@ var isCheckingEmail by remember { mutableStateOf(false) }
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    // The idle sign-in screen never scrolls; only while the keyboard is open,
-                    // so the focused field and the LOGIN button stay reachable.
-                    .then(if (imeVisible) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                    // Scrolls only when the content is taller than the screen (small
+                    // phones or large font size), so nothing hides behind the footer.
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                if (view == null) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = AppStrings.get(lang, "Access your business document vault."),
-                        fontSize = 13.sp,
-                        color = colors.textSecondary.copy(alpha = 0.85f),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(0.9f).padding(horizontal = 12.dp)
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                } else {
+                if (view != null) {
                     // Sub-views (manager, MSME, forgot password) have no page title above
                     // them, so keep a small gap under the top bar.
                     Spacer(modifier = Modifier.height(12.dp))
@@ -290,6 +282,7 @@ var isCheckingEmail by remember { mutableStateOf(false) }
                             // visible effect today other than blocking a second tap.
                             isCheckingEmail = isCheckingEmail,
                             compact = imeVisible,
+                            minHeight = formViewportHeight,
                             lockoutRemainingMs = ownerLockoutMs,
                             formMessage = loginFormMessage,
                             onLogin = { validateAndLogin() },
@@ -417,6 +410,7 @@ var isCheckingEmail by remember { mutableStateOf(false) }
                     }
                 }
             }
+        }
         }
 
         // Sign-in footer: a soft tint of the theme blue until both fields
@@ -558,6 +552,7 @@ fun LoginForm(
     isChecking: Boolean,
     isCheckingEmail: Boolean = false,
     compact: Boolean = false,
+    minHeight: Dp = 0.dp,
     lockoutRemainingMs: Long = 0L,
     formMessage: String? = null,
     onLogin: () -> Unit,
@@ -583,9 +578,25 @@ fun LoginForm(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .heightIn(min = minHeight)
             .then(if (compact) Modifier else Modifier.fillMaxHeight()),
         verticalArrangement = if (compact) Arrangement.spacedBy(2.dp) else evenlySpacedBy(2.dp)
     ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = AppStrings.get(lang, "Access your business document vault."),
+                fontSize = 13.sp,
+                color = colors.textSecondary.copy(alpha = 0.85f),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(0.9f).padding(horizontal = 12.dp)
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End,
