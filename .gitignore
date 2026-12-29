@@ -48,6 +48,7 @@ docs/.launch_pid
 server/data/
 sample.txt
 root cause and solutions.txt
+.not-created-export.lock
 session-*.md
 secrets/
 

@@ -28,6 +28,7 @@ public class SetupPageController {
         String target = switch (result.state()) {
             case AccountSetupService.STATE_READY -> result.setupUrl();
             case AccountSetupService.STATE_ALREADY_SETUP -> "/setup?state=already";
+            case AccountSetupService.STATE_ACCOUNT_WITH_NEW_LICENSE -> "/setup?state=new-license";
             default -> "/setup?state=not-found";
         };
         return new RedirectView(target);

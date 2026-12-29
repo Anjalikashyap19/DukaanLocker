@@ -231,8 +231,67 @@ private static final String ONBOARDING_CATEGORY = "FOOD MANUFACTURING & PROCESSI
             }
 
             if (userRepository.existsByMobileNumber(data.getMobileNumber())) {
-                finish(job, OnboardingJobStatus.SKIPPED_DUPLICATE,
-                        "Mobile number already registered");
+                User existingUser = userRepository.findByMobileNumber(data.getMobileNumber()).orElseThrow();
+                List<Shop> userShops = shopRepository.findByOwnerId(existingUser.getId());
+
+                // Check whether the shop and owner are also the same
+                String newShopName = data.getShopName();
+                Shop matchingShop = null;
+                if (newShopName != null) {
+                    for (Shop shop : userShops) {
+                        if (newShopName.equalsIgnoreCase(shop.getShopName())) {
+                            matchingShop = shop;
+                            break;
+                        }
+                    }
+                }
+
+                if (matchingShop != null) {
+                    // Shop and owner are the same - check location
+                    String newLocation = data.getPremisesAddress() != null
+                            ? data.getPremisesAddress() : data.getRegisteredAddress();
+                    String existingLocation = matchingShop.getAddress();
+
+                    boolean locationsMatch = (newLocation == null && existingLocation == null)
+                            || (newLocation != null && newLocation.equalsIgnoreCase(existingLocation));
+
+                    if (!locationsMatch) {
+                        // Different location - different branch of same shop
+                        // Create one more business for the same user
+                        self.createAdditionalShop(job.getId(), data, pdf, fileName, existingUser);
+                        log.info("Created additional branch shop for user {} (different location)",
+                                existingUser.getId());
+                    } else {
+                        // Location matches - check license number
+                        String newLicense = data.getLicenseNumber();
+                        Optional<Document> existingDoc = documentRepository
+                                .findByShopIdAndDocumentType(matchingShop.getId(),
+                                        DocumentType.FSSAI_FOOD_LICENSE);
+                        if (existingDoc.isPresent()
+                                && existingDoc.get().getDocumentNumber() != null
+                                && existingDoc.get().getDocumentNumber().equals(newLicense)) {
+                            // License matches - re-upload latest PDF replacing previous one
+                            self.reuploadLicensePdf(matchingShop.getId(), data, pdf, fileName);
+                            log.info("Re-uploaded FSSAI license PDF for shop {} (same license)",
+                                    matchingShop.getId());
+                        } else {
+                            // License differs - create additional shop for new license
+                            self.createAdditionalShop(job.getId(), data, pdf, fileName, existingUser);
+                            log.info("Created additional shop for user {} (different license)",
+                                    existingUser.getId());
+                        }
+                    }
+                } else {
+                    // No matching shop - same owner but different business
+                    // Create additional shop for the existing user
+                    self.createAdditionalShop(job.getId(), data, pdf, fileName, existingUser);
+                    log.info("Created additional shop for user {} (different shop)",
+                            existingUser.getId());
+                }
+
+                job.setUserId(existingUser.getId());
+                finish(job, OnboardingJobStatus.COMPLETED,
+                        "Additional shop created for existing user; no new credentials email");
                 return outcomeOf(job);
             }
             Optional<User> existingEmail = userRepository.findByEmailId(
@@ -490,6 +549,133 @@ private static final String ONBOARDING_CATEGORY = "FOOD MANUFACTURING & PROCESSI
                 savedUser.getMobileNumber()));
 
         return new Created(savedUser.getId(), savedShop.getId());
+    }
+
+    /**
+     * Creates an additional shop under an already-registered user (duplicate mobile).
+     * Reuses the existing user, creates a new shop + documents, uploads the FSSAI
+     * certificate PDF, but does NOT create a new user or send a setup email.
+     */
+    @Transactional
+    public void createAdditionalShop(Long jobId, FssaiCertificateData data, byte[] pdf, String fileName,
+                                     User existingUser) {
+        String category = ONBOARDING_CATEGORY;
+        BusinessScale scale = resolveScale(data.getLicenseCategory());
+        String state = FssaiCertificateParser.detectState(data.getPremisesAddress());
+        if (state == null) {
+            state = FssaiCertificateData.isRealValue(data.getState()) ? data.getState() : "India";
+        }
+        String city = FssaiCertificateData.isRealValue(data.getDistrict())
+                ? data.getDistrict()
+                : "Not Specified";
+        String shopName = FssaiCertificateData.isRealValue(data.getShopName())
+                ? data.getShopName()
+                : "FSSAI Licensed Business";
+        if (shopName != null) {
+            int slash = shopName.indexOf('/');
+            if (slash >= 0) {
+                shopName = shopName.substring(0, slash);
+            }
+        }
+
+        Shop shop = new Shop();
+        shop.setShopName(clip(shopName, 255));
+        shop.setOwnerName(clip(existingUser.getUserName(), 255));
+        shop.setMobile(clip(existingUser.getMobileNumber(), 255));
+        shop.setCategory(category.toUpperCase(Locale.ROOT));
+        shop.setScale(scale);
+        shop.setState(clip(state, 255));
+        shop.setCity(clip(city, 255));
+        shop.setAddress(data.getPremisesAddress() != null
+                ? data.getPremisesAddress()
+                : data.getRegisteredAddress());
+        shop.setPincode(clip(data.getPincode(), 255));
+        shop.setOwner(existingUser);
+        shop.setPrimary(false);
+        shop.setIsFssaiApplicable(true);
+        shop.setFssaReturnApplicable(requiresAnnualReturn(data.getKindOfBusiness(), category));
+        Shop savedShop = shopRepository.save(shop);
+
+        String documentFileName = clip(safeFileName(fileName), 255);
+        String fileUrl = clip(storageService.uploadFile(
+                pdf,
+                "application/pdf",
+                existingUser.getId(),
+                savedShop.getId(),
+                "fssai_food_license/" + documentFileName), 255);
+        String contentHash = sha256Hex(pdf);
+
+        LocalDateTime issuedOn = fssaiVerificationService.parseExpiryDate(data.getIssuedOn());
+        LocalDateTime expiryDate = fssaiVerificationService.parseExpiryDate(data.getValidUpto());
+        LocalDateTime now = LocalDateTime.now();
+
+        Set<DocumentType> requiredTypes = new LinkedHashSet<>(
+                requiredDocumentService.getRequiredDocuments(shop.getCategory(), scale));
+        requiredTypes.add(DocumentType.FSSAI_FOOD_LICENSE);
+
+        for (DocumentType type : requiredTypes) {
+            Document document = new Document(savedShop, type);
+            if (type == DocumentType.FSSAI_FOOD_LICENSE) {
+                document.setStatus(DocumentStatus.UPLOADED);
+                document.setFileName(clip(fileName, 255));
+                document.setFileUrl(fileUrl);
+                document.setDocumentNumber(clip(data.getLicenseNumber(), 255));
+                document.setContentHash(contentHash);
+                document.setKindOfBusiness(data.getKindOfBusiness());
+                document.setIssueDate(issuedOn != null ? issuedOn : now);
+                document.setExpiryDate(expiryDate);
+                document.setUploadedAt(now);
+                document.setUpdatedAt(now);
+            }
+            documentRepository.save(document);
+        }
+
+        log.info("Additional shop created for user {} -> shop {} licence {}",
+                existingUser.getId(), savedShop.getId(), data.getLicenseNumber());
+    }
+
+    /**
+     * Re-uploads the latest FSSAI certificate PDF into the same shop account,
+     * replacing the previous document (same license number, same location).
+     */
+    @Transactional
+    public void reuploadLicensePdf(Long shopId, FssaiCertificateData data, byte[] pdf, String fileName) {
+        Shop shop = shopRepository.findById(shopId).orElseThrow();
+        Optional<Document> existingDoc = documentRepository
+                .findByShopIdAndDocumentType(shopId, DocumentType.FSSAI_FOOD_LICENSE);
+        if (existingDoc.isEmpty()) {
+            log.warn("No existing FSSAI document found for shop {}; skipping re-upload", shopId);
+            return;
+        }
+
+        Document doc = existingDoc.get();
+        String documentFileName = clip(safeFileName(fileName), 255);
+        String fileUrl = clip(storageService.uploadFile(
+                pdf,
+                "application/pdf",
+                shop.getOwner().getId(),
+                shop.getId(),
+                "fssai_food_license/" + documentFileName), 255);
+        String contentHash = sha256Hex(pdf);
+
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime issuedOn = fssaiVerificationService.parseExpiryDate(data.getIssuedOn());
+        LocalDateTime expiryDate = fssaiVerificationService.parseExpiryDate(data.getValidUpto());
+
+        doc.setStatus(DocumentStatus.UPLOADED);
+        doc.setFileName(clip(fileName, 255));
+        doc.setFileUrl(fileUrl);
+        doc.setDocumentNumber(clip(data.getLicenseNumber(), 255));
+        doc.setContentHash(contentHash);
+        doc.setKindOfBusiness(data.getKindOfBusiness());
+        doc.setIssueDate(issuedOn != null ? issuedOn : now);
+        doc.setExpiryDate(expiryDate);
+        doc.setUploadedAt(now);
+        doc.setUpdatedAt(now);
+        doc.setVersion(doc.getVersion() + 1);
+        documentRepository.save(doc);
+
+        log.info("Re-uploaded FSSAI license PDF for shop {} (version {})", shopId, doc.getVersion());
     }
 
     private void finish(OnboardingJob job, OnboardingJobStatus status, String detail) {

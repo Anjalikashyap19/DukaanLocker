@@ -77,6 +77,10 @@
       </div>
 
       <div id="formMsg" class="msg"></div>
+      <div id="twoOptions" class="row" style="display:none;margin-top:12px">
+        <button type="button" class="secondary" onclick="changeMobile()">Change number</button>
+        <button type="button" onclick="signInApp()">Sign in</button>
+      </div>
     </div>
   </div>
 <script>
@@ -94,6 +98,15 @@ const PASSWORD_SPECIAL = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/;
 function setMsg(el, msg, ok){ el.textContent = msg || ''; el.className = 'msg ' + (ok ? 'ok' : 'err'); }
 function apiMessage(d, fallback){ if(!d) return fallback; if(Array.isArray(d.details) && d.details.length) return d.details.join(' '); return d.message || d.error || fallback; }
 function showPlayStore(){ document.getElementById('playStore').style.display = 'block'; }
+function showTwoOptions(){ document.getElementById('twoOptions').style.display = 'flex'; }
+function hideTwoOptions(){ document.getElementById('twoOptions').style.display = 'none'; }
+function signInApp(){
+  const play = 'https://play.google.com/store/apps/details?id=com.iadv.dukaanlocker';
+  const intentUrl = 'intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.iadv.dukaanlocker;S.browser_fallback_url=' + encodeURIComponent(play) + ';end';
+  const t = setTimeout(function(){ window.location.href = play; }, 1500);
+  window.addEventListener('pagehide', function(){ clearTimeout(t); }, {once:true});
+  window.location.href = intentUrl;
+}
 function stopResendTimer(){
   if(resendTimer){ clearInterval(resendTimer); resendTimer = null; }
   resendRemaining = 0;
@@ -127,6 +140,7 @@ function changeMobile(){
   document.getElementById('otp').value = '';
   document.getElementById('verifyOtpBtn').style.display = 'none';
   document.getElementById('changeMobileWrap').style.display = 'none';
+  hideTwoOptions();
   setMsg(formMsg, '', true);
   updateSendButton();
 }
@@ -162,12 +176,14 @@ function updatePasswordState(){
 }
 mobileInput.addEventListener('input', () => {
   if(!mobileInput.disabled && resendRemaining > 0){ stopResendTimer(); updateSendButton(); }
+  hideTwoOptions();
 });
 
 async function init(){
   const state = new URLSearchParams(location.search).get('state') || '';
   if(!token){
     if(state === 'already'){ setMsg(statusEl, 'This account is already set up. Please log in from the app.', true); showPlayStore(); return; }
+    if(state === 'new-license'){ setMsg(statusEl, 'An account is already found for the same user with the same number. Your new license copy has been uploaded to the same account which was previously created and setup. Download the DukaanLocker application and log in with your credentials to see your license copy.', true); showPlayStore(); return; }
     if(state === 'not-found'){ setMsg(statusEl, 'Account is not ready yet. Please try after some time.', false); return; }
     setMsg(statusEl, 'Invalid setup link.', false); return;
   }
@@ -207,7 +223,12 @@ async function sendOtp(){
       setMsg(formMsg, (d && d.message) || 'OTP sent.', true);
     } else {
       if(d && d.retryAfterSeconds > 0){ startResendTimer(d.retryAfterSeconds); }
-      setMsg(formMsg, apiMessage(d, 'Could not send OTP (HTTP ' + r.status + ')'), false);
+      if(d && d.code === 'duplicate_mobile'){
+        setMsg(formMsg, 'An account is already registered with this number.', false);
+        showTwoOptions();
+      } else {
+        setMsg(formMsg, apiMessage(d, 'Could not send OTP (HTTP ' + r.status + ')'), false);
+      }
     }
   } catch(e) {
     setMsg(formMsg, 'Could not send OTP: ' + (e && e.message ? e.message : 'network error'), false);
@@ -235,7 +256,12 @@ async function verifyOtp(){
       updatePasswordState();
       setMsg(formMsg,'',true);
     } else {
-      setMsg(formMsg, apiMessage(d, 'OTP verification failed (HTTP ' + r.status + ')'), false);
+      if(d && d.code === 'duplicate_mobile'){
+        setMsg(formMsg, 'An account is already registered with this number.', false);
+        showTwoOptions();
+      } else {
+        setMsg(formMsg, apiMessage(d, 'OTP verification failed (HTTP ' + r.status + ')'), false);
+      }
     }
   } catch(e) {
     setMsg(formMsg, 'Could not verify OTP: ' + (e && e.message ? e.message : 'network error'), false);

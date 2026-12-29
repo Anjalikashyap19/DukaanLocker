@@ -42,6 +42,7 @@ public class AccountSetupService {
 
     public static final String STATE_READY = "READY";
     public static final String STATE_ALREADY_SETUP = "ALREADY_SETUP";
+    public static final String STATE_ACCOUNT_WITH_NEW_LICENSE = "ACCOUNT_WITH_NEW_LICENSE";
     public static final String STATE_EXPIRED = "EXPIRED";
     public static final String STATE_INVALID = "INVALID";
     public static final String STATE_NOT_FOUND = "NOT_FOUND";
@@ -49,6 +50,12 @@ public class AccountSetupService {
     public static final String ALREADY_SETUP_MESSAGE =
             "You have already setup your account. Please use your registered user credentials "
                     + "to log in to DukaanLocker.";
+
+    public static final String ACCOUNT_WITH_NEW_LICENSE_MESSAGE =
+            "An account is already found for the same user with the same number. "
+                    + "Your new license copy has been uploaded to the same account which was previously "
+                    + "created and setup. Download the DukaanLocker application and log in with your "
+                    + "credentials to see your license copy.";
 
     private static final Pattern MOBILE = Pattern.compile("^[6-9]\\d{9}$");
     private static final Pattern PASSWORD_POLICY = Pattern.compile(
@@ -133,6 +140,13 @@ public class AccountSetupService {
             return new TrackerStartResult(STATE_NOT_FOUND, null);
         }
         User user = document.getShop().getOwner();
+        // If the user already has shops (i.e. account already exists from a previous
+        // license), treat this as a new license copy uploaded to the same account.
+        List<Shop> existingShops = shopRepository.findByOwnerId(user.getId());
+        boolean hasAdditionalShop = existingShops != null && existingShops.size() > 1;
+        if (isComplete(user) && hasAdditionalShop) {
+            return new TrackerStartResult(STATE_ACCOUNT_WITH_NEW_LICENSE, null);
+        }
         if (isComplete(user)) {
             return new TrackerStartResult(STATE_ALREADY_SETUP, null);
         }
@@ -270,7 +284,7 @@ public class AccountSetupService {
         User existing = userRepository.findByMobileNumber(mobile).orElse(null);
         if (existing != null && !existing.getId().equals(user.getId())) {
             throw new FssaiException(
-                    "This mobile number is already registered with another account. Please enter a different mobile number.",
+                    "An account is already registered with this number.",
                     FailureCode.DUPLICATE_MOBILE);
         }
     }
@@ -290,6 +304,7 @@ public class AccountSetupService {
     private static String messageFor(String state) {
         return switch (state) {
             case STATE_ALREADY_SETUP -> ALREADY_SETUP_MESSAGE;
+            case STATE_ACCOUNT_WITH_NEW_LICENSE -> ACCOUNT_WITH_NEW_LICENSE_MESSAGE;
             case STATE_EXPIRED -> "This setup link has expired. Please use the tracker again or contact support.";
             case STATE_NOT_FOUND -> "Account is not ready yet. Please try after some time.";
             default -> "This setup link is invalid. Please check the link and try again.";
