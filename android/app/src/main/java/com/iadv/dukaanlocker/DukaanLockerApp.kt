@@ -467,6 +467,9 @@ BackHandler(
                                         onGoogleSignIn = onGoogleSignIn,
                                         onInitMsmeCaptcha = { onResult -> vm.initUdyamCaptcha(onResult) },
                                         onMsmeLoginRequest = { msmeNumber, onResult -> vm.msmeLoginRequest(msmeNumber, onResult) },
+                                        onRegisterWithMsme = { msmeNumber, mobile, sessionId, captchaText, onDone ->
+                                            vm.registerWithMsme(msmeNumber, mobile, sessionId, captchaText, onDone)
+                                        },
                                     )
                                 }
 

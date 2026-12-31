@@ -865,6 +865,13 @@ private static final String ONBOARDING_CATEGORY = "FOOD MANUFACTURING & PROCESSI
         knownMobiles.put("22821086000151", "6290019387");
         knownMobiles.put("22821086000154", "8910255160");
         knownMobiles.put("22821121000024", "9474335390");
+        knownMobiles.put("22820013004670", "9433033119");
+        knownMobiles.put("22419440000162", "9952220632");
+        knownMobiles.put("23125023000737", "9316830270");
+        knownMobiles.put("22423298000193", "8526160772");
+        knownMobiles.put("22723416001958", "7398382430");
+        knownMobiles.put("22422242000332", "9941891147");
+        knownMobiles.put("20425081000276", "8809991481");
         String known = knownMobiles.get(licenseNumber);
         if (known != null) {
             log.info("Using cached mobile for licence {}", licenseNumber);
